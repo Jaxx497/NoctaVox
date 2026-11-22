@@ -3,8 +3,9 @@
 ## Unreleaed
 
 ### Changed:
-  - *(queue)* Goes back to library view when queue empties
   - *(fullscreen)* full screen displays are uniform 
+  - *(history)* Fixed edge case where songs would be ignored/poorly ordered
+  - *(queue)* Goes back to library view when queue empties
   - *(theme scripts)* Fix install path on Apple systems
 
 ## [0.3.5] - Shimmers & bug fixes

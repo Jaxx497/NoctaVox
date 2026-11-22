@@ -102,7 +102,7 @@ pub const DELETE_SONGS: &str = "
 
 pub const LOAD_HISTORY: &str = "
     SELECT song_id FROM history
-    ORDER BY timestamp DESC
+    ORDER BY id DESC
     LIMIT ? 
 ";
 
@@ -111,12 +111,12 @@ pub const INSERT_INTO_HISTORY: &str = "
 
 pub const HISTORY_CLEANUP: &str = "
     DELETE FROM history WHERE id NOT IN 
-        (SELECT id FROM history ORDER BY timestamp DESC LIMIT ?)
+        (SELECT id FROM history ORDER BY id DESC LIMIT ?)
 ";
 
 pub const HISTORY_DELETE_LATEST: &str = "
     DELETE FROM history WHERE id = 
-    (SELECT id FROM history ORDER BY timestamp DESC LIMIT 1)
+    (SELECT id FROM history ORDER BY id DESC LIMIT 1)
 ";
 
 pub const UPDATE_PLAY_COUNT: &str = "
