@@ -12,10 +12,13 @@ use KeyCode::*;
 pub fn handle_key_event(key_event: KeyEvent, state: &mut UiState) -> Option<Action> {
 
     if !matches!(state.get_input_context(), InputContext::Search | InputContext::Popup(_)) {
-        if let KeyCode::Char(c) = key_event.code && key_event.modifiers == KeyModifiers::NONE {
-            if state.key_buffer.push_digit(c) {
-                return None;
+        match key_event.code {
+            KeyCode::Char(c) if key_event.modifiers == KeyModifiers::NONE => {
+                if state.key_buffer.push_digit(c) {
+                    return None;
+                }
             }
+            _ => (),
         }
     }
 

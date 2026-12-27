@@ -37,6 +37,10 @@ impl Playlist {
         self.tracklist.len()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.tracklist.is_empty()
+    }
+
     pub fn update_length(&mut self) {
         self.length = self.tracklist.iter().map(|s| s.get_duration()).sum();
     }

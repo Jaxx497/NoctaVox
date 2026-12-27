@@ -1,5 +1,5 @@
 use crate::{
-    theme::{Bar, animation_time},
+    theme::paint_cursor,
     tui::widgets::tracklist::{
         TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, create_empty_block, create_standard_table,
         create_table_block, get_padding,
@@ -9,7 +9,7 @@ use crate::{
     ui_state::{LayoutStyle, Mode, Pane, UiState},
 };
 use ratatui::{
-    layout::Rect,
+    layout::{Margin, Rect},
     widgets::{Row, StatefulWidget, TableState, Widget},
 };
 
@@ -26,7 +26,7 @@ impl StatefulWidget for SongTable {
         let theme = state.theme.get_display_theme(focus);
         let songs = state.get_legal_songs();
         if songs.is_empty() && matches!(state.get_mode(), Mode::Library | Mode::Queue) {
-            return Widget::render(create_empty_block(&theme, ""), area, buf);
+            return Widget::render(create_empty_block(theme, ""), area, buf);
         }
 
         let ctx = RowCtx::new(state);
@@ -54,7 +54,7 @@ impl StatefulWidget for SongTable {
         let rows: Vec<Row> = songs[offset..end]
             .iter()
             .enumerate()
-            .map(|(i, song)| build_row(&ctx, &song, i + offset))
+            .map(|(i, song)| build_row(&ctx, song, i + offset))
             .collect();
 
         let block = create_table_block(state, theme, area);
@@ -73,16 +73,36 @@ impl StatefulWidget for SongTable {
                 .min(rows_area.bottom())
                 .saturating_sub(top);
 
-            Bar::SELECTION.paint(
+            let (bar, bg) = match state.layout {
+                LayoutStyle::Traditional => (area.inner(Margin::new(1, 0)), theme.bg),
+                LayoutStyle::Minimal => (rows_area.outer(Margin::new(2, 0)), theme.bg_global),
+            };
+
+            let (from, to) = match cursor_on_marked(state) {
+                true => (theme.accent, theme.accent),
+                false => (theme.cursor_bg(), bg),
+            };
+
+            paint_cursor(
                 buf,
                 Rect {
                     y: top,
                     height,
-                    ..rows_area
+                    ..bar
                 },
+                from,
+                to,
                 theme.accent,
-                animation_time(),
+                true,
             );
         }
     }
+}
+
+pub(super) fn cursor_on_marked(state: &UiState) -> bool {
+    state
+        .nav
+        .table_pos
+        .selected()
+        .is_some_and(|i| state.get_multi_select_indices().contains(&i))
 }

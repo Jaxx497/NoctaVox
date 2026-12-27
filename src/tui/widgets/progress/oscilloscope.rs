@@ -1,4 +1,7 @@
-use crate::{theme::DisplayTheme, ui_state::UiState};
+use crate::{
+    theme::DisplayTheme,
+    ui_state::{LayoutStyle, UiState},
+};
 use ratatui::{
     style::Stylize,
     widgets::{
@@ -21,6 +24,11 @@ impl StatefulWidget for Oscilloscope {
     ) {
         let theme = state.theme.get_display_theme(true);
         let elapsed = state.metrics.position().as_secs_f32();
+
+        let h_marg = match (state.is_fullscreen(), &state.layout) {
+            (false, LayoutStyle::Minimal) => 0,
+            _ => 1,
+        };
 
         let samples = state.viz.display_tap();
 
@@ -45,8 +53,8 @@ impl StatefulWidget for Oscilloscope {
             })
             .background_color(theme.bg_global)
             .block(Block::new().bg(theme.bg_global).padding(Padding {
-                left: 1,
-                right: 1,
+                left: h_marg,
+                right: h_marg,
                 top: v_marg,
                 bottom: v_marg,
             }))

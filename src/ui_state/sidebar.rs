@@ -192,17 +192,17 @@ impl UiState {
             return;
         };
 
-        if let Some(key) = row.collapse_key() {
-            if !self.is_collapsed(&key) {
-                self.nav.sidebar.collapsed.insert(key.clone());
-                if !row.folds_in_place() {
-                    self.nav.sidebar.prev_folds.push(row);
-                }
-
-                self.rebuild_rows();
-                self.set_legal_songs();
-                return;
+        if let Some(key) = row.collapse_key()
+            && !self.is_collapsed(&key)
+        {
+            self.nav.sidebar.collapsed.insert(key.clone());
+            if !row.folds_in_place() {
+                self.nav.sidebar.prev_folds.push(row);
             }
+
+            self.rebuild_rows();
+            self.set_legal_songs();
+            return;
         }
 
         let Some(parent) = self.parent_key_of(&row) else {

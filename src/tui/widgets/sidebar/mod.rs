@@ -27,7 +27,7 @@ pub fn create_standard_list<'a>(
 ) -> List<'a> {
     List::new(list_items)
         .block(block)
-        .highlight_style(Style::new().fg(theme.text_selected).bg(theme.accent))
+        .highlight_style(Style::new().fg(theme.text_primary).bg(theme.cursor_bg()))
         .scroll_padding((area.height as f32 * 0.25) as usize)
         .highlight_spacing(HighlightSpacing::Always)
 }
@@ -104,8 +104,8 @@ fn get_padding(layout: &LayoutStyle, borders: Borders) -> Padding {
             bottom: 0,
         },
         LayoutStyle::Minimal => Padding {
-            left: if borders { PADDING_L } else { 2 },
-            right: if borders { PADDING_R } else { 3 },
+            left: if borders { 2 } else { 3 },
+            right: if borders { 2 } else { 3 },
             top: v_pad,
             bottom: v_pad,
         },

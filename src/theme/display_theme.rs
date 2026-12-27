@@ -1,4 +1,4 @@
-use crate::theme::{ParsedBar, ParsedOscillo, ParsedSpectrum, ParsedWaveform};
+use crate::theme::{ParsedBar, ParsedOscillo, ParsedSpectrum, ParsedWaveform, interpolate_color};
 use ratatui::{
     style::Color,
     symbols::Marker,
@@ -33,5 +33,9 @@ pub struct DisplayTheme {
 impl DisplayTheme {
     pub fn has_borders(&self) -> bool {
         self.border_display != Borders::NONE
+    }
+
+    pub fn cursor_bg(&self) -> Color {
+        interpolate_color(self.bg, self.accent, 0.22)
     }
 }

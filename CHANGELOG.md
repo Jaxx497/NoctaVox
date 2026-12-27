@@ -3,10 +3,15 @@
 ## Unreleaed
 
 ### Changed:
-  - *(fullscreen)* full screen displays are uniform 
+  - *(fullscreen)* full screen displays are uniform
   - *(history)* Fixed edge case where songs would be ignored/poorly ordered
+  - *(media controls)* fixed bug with backwards seek
   - *(queue)* Goes back to library view when queue empties
+  - *(search)* Use rayon on search for faster filtering on large libraries
+  - *(sidebar)* better allocation management on sidebar display
   - *(theme scripts)* Fix install path on Apple systems
+  - *(UI)* Selection bar is more subtle
+  - *(UI)* Sidebar fades near edges
 
 ## [0.3.5] - Shimmers & bug fixes
 > #### **2026-09-16**

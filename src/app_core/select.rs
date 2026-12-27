@@ -66,8 +66,9 @@ impl NoctaVox {
                 self.player.seek(dur.as_secs_f64())
             }
             MediaControlEvent::SeekBy(SeekDirection::Backward, dur) => {
-                self.player.seek(dur.as_secs_f64())
+                self.player.seek(-dur.as_secs_f64())
             }
+            MediaControlEvent::SetPosition(pos) => self.player.seek_to(pos.0.as_secs_f32()),
             _ => {}
         }
         Ok(())
@@ -84,14 +85,14 @@ impl NoctaVox {
             self.ui.update_now_playing_elapsed();
         }
 
-        if self.tick_sync.is_multiple_of(timing().media_tick) {
-            if let Some(ref mut mc) = self.media_controls {
-                let elapsed = self.player.elapsed();
-                if self.player.is_paused() {
-                    mc.set_paused(elapsed);
-                } else if self.player.is_active() {
-                    mc.set_playing(elapsed);
-                }
+        if self.tick_sync.is_multiple_of(timing().media_tick)
+            && let Some(ref mut mc) = self.media_controls
+        {
+            let elapsed = self.player.elapsed();
+            if self.player.is_paused() {
+                mc.set_paused(elapsed);
+            } else if self.player.is_active() {
+                mc.set_playing(elapsed);
             }
         }
     }

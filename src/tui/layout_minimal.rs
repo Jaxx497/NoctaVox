@@ -1,8 +1,9 @@
 use crate::{
+    tui::widgets::BreadCrumbs,
     ui_state::{Mode, Pane, UiState},
     visualization::ProgressDisplay,
 };
-use ratatui::layout::{Constraint, Layout, Rect};
+use ratatui::layout::{Constraint, Layout, Margin, Rect};
 
 pub struct LayoutMinimal {
     pub search_bar: Rect,
@@ -29,6 +30,7 @@ impl LayoutMinimal {
                 true => (5, 0),
                 false => (3, 0),
             },
+            _ if area.height > FULLY_CONDENSED => (0, BreadCrumbs::height(state)),
             _ => (0, 1),
         };
 
@@ -70,7 +72,7 @@ impl LayoutMinimal {
         let available = middle
             .height
             .saturating_sub(bc + widget_pad as u16 + widget_h) as usize;
-        let block_h = (item_count + widget_pad + search_height as usize).min(available) as u16;
+        let block_h = (item_count + 2 + search_height as usize).min(available) as u16;
 
         let [bread_crumbs, upper_block, _gap, widget_spacing] = Layout::vertical([
             Constraint::Length(bc),
@@ -84,7 +86,9 @@ impl LayoutMinimal {
             Layout::vertical([Constraint::Length(search_height), Constraint::Fill(1)])
                 .areas(upper_block);
 
-        let widget = widget_spacing.centered_horizontally(Constraint::Percentage(80));
+        let inset = Margin::new(if state.borders_enabled() { 0 } else { 3 }, 0);
+        let bread_crumbs = bread_crumbs.inner(inset);
+        let widget = widget_spacing.inner(inset);
 
         LayoutMinimal {
             search_bar,

@@ -282,21 +282,29 @@ impl Library {
         progress.set(RefreshStage::Scanning, SCANNING_PRE);
 
         // Second pass: Filter files
+        let hashed = AtomicUsize::new(0);
         let total_files = all_files.len();
-        let mut new_files = Vec::new();
 
-        for (i, path) in all_files.into_iter().enumerate() {
-            progress.set(
-                RefreshStage::Scanning,
-                SCANNING_PRE + ((i + 1) * 15 / total_files.max(1)) as u8,
-            );
+        let signatures: Vec<(PathBuf, u64)> = all_files
+            .into_par_iter()
+            .filter_map(|path| {
+                let hash = calculate_signature(&path).ok();
+                let count = hashed.fetch_add(1, Ordering::Relaxed) + 1;
 
-            if let Ok(hash) = calculate_signature(&path)
-                && !existing_hashes.remove(&hash)
-            {
-                new_files.push(path);
-            }
-        }
+                progress.set(
+                    RefreshStage::Scanning,
+                    SCANNING_PRE + (count * 15 / total_files.max(1)) as u8,
+                );
+
+                Some((path, hash?))
+            })
+            .collect();
+
+        let new_files: Vec<PathBuf> = signatures
+            .into_iter()
+            .filter(|(_, hash)| !existing_hashes.remove(hash))
+            .map(|(path, _)| path)
+            .collect();
 
         // Phase 2: Processing song metadata
         let removed_ids = existing_hashes.into_iter().collect::<Vec<u64>>();

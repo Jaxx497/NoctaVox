@@ -6,7 +6,8 @@ use crate::{
 use fuzzy_matcher::{FuzzyMatcher, skim::SkimMatcherV2};
 use ratatui::crossterm::event::KeyEvent;
 use ratatui_textarea::TextArea;
-use std::{collections::HashMap, sync::Arc};
+use rayon::prelude::*;
+use std::{cmp::Reverse, collections::HashMap, sync::Arc};
 use unicode_normalization::char::{decompose_canonical, is_combining_mark};
 
 const MATCH_THRESHOLD: i64 = 80;
@@ -76,7 +77,7 @@ impl UiState {
         let mut scored_songs: Vec<(Arc<SimpleSong>, i64, [i64; 3])> = self
             .library
             .get_all_songs()
-            .iter()
+            .par_iter()
             .filter_map(|song| {
                 let weighted_score = [
                     field_score(matcher, song.get_title(), &query, TITLE_WEIGHT),
@@ -90,7 +91,7 @@ impl UiState {
             })
             .collect();
 
-        scored_songs.sort_by(|a, b| b.1.cmp(&a.1));
+        scored_songs.sort_by_key(|s| Reverse(s.1));
         scored_songs.truncate(MATCH_LIMIT);
 
         self.search.match_fields.clear();

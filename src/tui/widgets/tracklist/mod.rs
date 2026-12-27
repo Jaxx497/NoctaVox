@@ -8,7 +8,7 @@ use crate::{
     DurationStyle, get_readable_duration,
     theme::DisplayTheme,
     truncate_at_last_space,
-    tui::widgets::tracklist::row::CellFactory,
+    tui::widgets::tracklist::{row::CellFactory, song_table::cursor_on_marked},
     ui_state::{LayoutStyle, Mode, Pane, UiState},
 };
 use ratatui::{
@@ -49,7 +49,7 @@ pub(super) fn get_widths(state: &UiState) -> Vec<Constraint> {
             LayoutStyle::Traditional => {
                 let album = state.get_selected_album().is_some();
                 let w: u16 = if let Some((idx, song)) =
-                    state.get_legal_songs().iter().enumerate().last()
+                    state.get_legal_songs().iter().enumerate().next_back()
                 {
                     CellFactory::track_disc_super(&state.layout, song, idx, album).width() as u16
                 } else {
@@ -94,7 +94,10 @@ pub fn create_standard_table<'a>(
 ) -> Table<'a> {
     let widths = get_widths(state);
     let highlight_style = match state.get_pane() {
-        Pane::TrackList => Style::new().fg(theme.text_selected).bg(theme.accent),
+        Pane::TrackList if cursor_on_marked(state) => {
+            Style::new().fg(theme.text_selected).bg(theme.accent)
+        }
+        Pane::TrackList => Style::new().fg(theme.text_primary).bg(theme.cursor_bg()),
         _ => Style::new(),
     };
 
@@ -102,7 +105,6 @@ pub fn create_standard_table<'a>(
         .block(block)
         .column_spacing(COLUMN_SPACING)
         .flex(Flex::SpaceBetween)
-        // .highlight_symbol(state.theme.icons().selector.to_string().fg(theme.accent))
         .row_highlight_style(highlight_style)
 }
 
@@ -125,7 +127,7 @@ pub(super) fn create_table_block(
 
     let ms_count = match state.get_multi_select_indices().len() {
         0 => Line::default(),
-        x => format!("{x:>3} {} ", &state.theme.icons().selected)
+        x => format!("{x:>3} {} ", state.theme.icons().selected)
             .fg(theme.border)
             .into(),
     };

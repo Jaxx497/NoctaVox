@@ -1,5 +1,6 @@
 use crate::ui_state::{LayoutStyle, UiState};
 use ratatui::{
+    layout::Rect,
     style::Stylize,
     widgets::{Block, LineGauge, Padding, StatefulWidget, Widget},
 };
@@ -44,6 +45,13 @@ impl StatefulWidget for ProgressBar {
         let (x_pad, y_pad) = match (state.is_fullscreen(), &state.layout) {
             (false, LayoutStyle::Minimal) => (0, 0),
             _ => (9, (area.height.saturating_sub(1) / 2)),
+        };
+
+        let shift = if x_pad == 0 { area.x.min(1) } else { 0 };
+        let area = Rect {
+            x: area.x - shift,
+            width: area.width + shift,
+            ..area
         };
 
         let guage = LineGauge::default()

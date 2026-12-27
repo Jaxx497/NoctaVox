@@ -1,4 +1,4 @@
-use super::{fade_color, interpolate_color, scale_color};
+use super::{fade_color, interpolate_color};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -9,6 +9,7 @@ use std::{f32::consts::PI, sync::LazyLock, time::Instant};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 const PEAK: f32 = 0.8;
+const FADE: [f32; 4] = [0.90, 0.75, 0.6, 0.3];
 
 pub struct Sweep {
     pub sweep_seconds: f32,
@@ -27,7 +28,7 @@ impl Sweep {
 
     pub fn phase(&self, time: f32) -> Option<f32> {
         let cycle_pos = time.rem_euclid(self.cycle_seconds);
-        (cycle_pos <= self.sweep_seconds).then(|| cycle_pos / self.sweep_seconds)
+        (cycle_pos <= self.sweep_seconds).then_some(cycle_pos / self.sweep_seconds)
     }
 
     pub fn center(&self, phase: f32, width: f32) -> f32 {
@@ -57,27 +58,24 @@ impl Bar {
             half_width: 18.0,
             pad: 10.0,
         },
-        glow: 0.45,
+        glow: 0.88,
         gradient: 0.23,
     };
 
-    pub fn paint(&self, buf: &mut Buffer, area: Rect, base: Color, time: f32) {
+    pub fn paint(&self, buf: &mut Buffer, area: Rect, from: Color, to: Color, time: Option<f32>) {
         if area.is_empty() {
             return;
         }
 
-        let dark = scale_color(base, 1.0 - self.gradient / 2.0);
-        let light = scale_color(base, 1.0 + self.gradient / 2.0);
         let span = area.width.saturating_sub(1).max(1) as f32;
 
-        let center = self
-            .sweep
-            .phase(time)
+        let center = time
+            .and_then(|t| self.sweep.phase(t))
             .map(|phase| self.sweep.center(phase, area.width as f32));
 
         for x in area.left()..area.right() {
             let offset = (x - area.left()) as f32;
-            let mut color = interpolate_color(dark, light, offset / span);
+            let mut color = interpolate_color(from, to, offset / span);
 
             if let Some(center) = center {
                 let intensity = self.sweep.intensity(offset - center);
@@ -159,4 +157,37 @@ pub fn shimmer_line<'a>(mut line: Line<'a>, time: f32) -> Line<'a> {
 
     line.spans = out;
     line
+}
+
+pub fn paint_cursor(
+    buf: &mut Buffer,
+    bar: Rect,
+    from: Color,
+    to: Color,
+    mark: Color,
+    shimmer: bool,
+) {
+    let bar = bar.intersection(buf.area);
+    if bar.is_empty() {
+        return;
+    }
+    Bar::SELECTION.paint(buf, bar, from, to, shimmer.then(animation_time));
+    for y in bar.top()..bar.bottom() {
+        buf[(bar.x, y)].set_symbol("▌").set_fg(mark);
+    }
+}
+
+pub fn fade_edges(buf: &mut Buffer, inner: Rect, bg: Color, above: bool, below: bool) {
+    if inner.height > 7 {
+        for (i, t) in FADE.into_iter().enumerate() {
+            let i = i as u16;
+            let rows = [(above, inner.top() + i), (below, inner.bottom() - 1 - i)];
+            for (_, y) in rows.into_iter().filter(|(on, _)| *on) {
+                for x in inner.left()..inner.right() {
+                    let cell = &mut buf[(x, y)];
+                    cell.set_fg(interpolate_color(cell.fg, bg, t));
+                }
+            }
+        }
+    }
 }

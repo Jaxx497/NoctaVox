@@ -1,6 +1,6 @@
 use crate::{
     library::Album,
-    theme::{Bar, DisplayTheme, animation_time, fade_color},
+    theme::{DisplayTheme, fade_color, fade_edges, paint_cursor},
     truncate_at_last_space,
     tui::widgets::sidebar::{
         KILL_WIDTH_ALBUM, KILL_WIDTH_PLAYLIST, create_sidebar_block, create_standard_list,
@@ -12,7 +12,7 @@ use ratatui::{
     layout::Rect,
     style::Stylize,
     text::{Line, Span},
-    widgets::{ListItem, StatefulWidget},
+    widgets::{ListItem, ListState, StatefulWidget},
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -29,20 +29,56 @@ impl StatefulWidget for SideBarHandler {
         let focus = matches!(&state.get_pane(), Pane::SideBar);
         let theme = state.theme.get_display_theme(focus);
 
-        let mut items = Vec::with_capacity(state.nav.sidebar.rows.len());
-        for row in &state.nav.sidebar.rows {
-            items.push(render_row(row, state, area, theme));
-        }
+        let bg = match state.layout {
+            LayoutStyle::Traditional => theme.bg,
+            LayoutStyle::Minimal => theme.bg_global,
+        };
+
+        let len = state.nav.sidebar.rows.len();
+        let offset = state.nav.sidebar.pos.offset().min(len.saturating_sub(1));
+        let selected = state.nav.sidebar.pos.selected();
+        let sel = selected.unwrap_or(offset).min(len.saturating_sub(1));
+        let reach = area.height as usize + 1;
+        let start = offset.min(sel).saturating_sub(reach);
+        let end = (offset.max(sel) + reach).min(len);
+
+        let items = state.nav.sidebar.rows[start..end]
+            .iter()
+            .map(|row| render_row(row, state, area, theme))
+            .collect();
 
         let block = create_sidebar_block(state, theme, area);
         let inner = block.inner(area);
-        let accent = theme.accent;
+        let (mark, cursor_bg) = (theme.accent, theme.cursor_bg());
 
         let list = create_standard_list(items, theme, area, block);
-        StatefulWidget::render(list, area, buf, &mut state.nav.sidebar.pos);
 
-        if focus && let Some(rect) = selected_row_rect(state, inner) {
-            Bar::SELECTION.paint(buf, rect, accent, animation_time());
+        let mut local = ListState::default()
+            .with_offset(offset - start)
+            .with_selected(selected.map(|_| sel - start));
+
+        StatefulWidget::render(list, area, buf, &mut local);
+        *state.nav.sidebar.pos.offset_mut() = start + local.offset();
+
+        let offset = state.nav.sidebar.pos.offset();
+        let rows_below = state.nav.sidebar.rows.get(offset..).unwrap_or_default();
+        let height: usize = rows_below
+            .iter()
+            .map(|r| state.row_height(r) as usize)
+            .sum();
+        fade_edges(buf, inner, bg, offset > 0, height > inner.height as usize);
+
+        if let Some(rect) = selected_row_rect(state, inner) {
+            let pad_left = match state.layout {
+                LayoutStyle::Traditional => 1,
+                LayoutStyle::Minimal => 2,
+            };
+            let bar = Rect {
+                x: rect.x.saturating_sub(pad_left),
+                width: rect.width + pad_left + 2,
+                ..rect
+            };
+            paint_cursor(buf, bar, cursor_bg, bg, mark, focus);
         }
     }
 }
@@ -190,7 +226,7 @@ fn render_row(
 }
 
 fn row_prefix(depth: u8, glyph: &str) -> String {
-    let indent = " ".repeat((depth as usize * 2).saturating_sub(1));
+    let indent = " ".repeat(depth as usize);
     format!("{indent}{glyph} ")
 }
 

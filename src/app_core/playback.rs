@@ -45,11 +45,11 @@ impl NoctaVox {
 
         let first = self.ui.playback.enqueue_multi(&songs)?;
 
-        if !self.player.is_active() {
-            if let Some(validated) = first {
-                self.ui.playback.remove_from_queue(0);
-                self.play_song(&validated)?;
-            }
+        if !self.player.is_active()
+            && let Some(validated) = first
+        {
+            self.ui.playback.remove_from_queue(0);
+            self.play_song(&validated)?;
         }
 
         self.force_sync();

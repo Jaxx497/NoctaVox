@@ -180,7 +180,7 @@ pub(crate) fn build_row(ctx: &RowCtx, song: &Arc<SimpleSong>, idx: usize) -> Row
         &ctx.palette_base
     };
     let row = match (&ctx.mode, ctx.layout) {
-        (Mode::Search | Mode::Power, _) => search(&ctx, song, p),
+        (Mode::Search | Mode::Power, _) => search(ctx, song, p),
         (Mode::Library | Mode::Queue, LayoutStyle::Traditional) => {
             standard_tracklist(ctx, song, idx, p)
         }
@@ -202,9 +202,9 @@ fn standard_tracklist(
     idx: usize,
     p: &RowPalette,
 ) -> Row<'static> {
-    let index = CellFactory::trad_cell_gutter(ctx, &s, idx, p);
-    let left = CellFactory::trad_cell_main(&s, p);
-    let right = CellFactory::trad_cell_duration(ctx, &s, DurationStyle::Clean, p);
+    let index = CellFactory::trad_cell_gutter(ctx, s, idx, p);
+    let left = CellFactory::trad_cell_main(s, p);
+    let right = CellFactory::trad_cell_duration(ctx, s, DurationStyle::Clean, p);
 
     Row::new([index, left, right])
         .height(TRAD_ROW_HEIGHT)
@@ -224,9 +224,9 @@ fn minimal_tracklist(
         .right_aligned(),
     )
     .fg(fade_color(ctx.theme.dark, p.accent, 0.7));
-    let symbol = CellFactory::status_cell(&ctx, &s).fg(p.secondary);
+    let symbol = CellFactory::status_cell(ctx, s).fg(p.secondary);
     let title = Cell::from(s.get_title().to_string()).fg(p.primary);
-    let duration = CellFactory::duration_cell(&s, DurationStyle::Clean).fg(p.muted);
+    let duration = CellFactory::duration_cell(s, DurationStyle::Clean).fg(p.muted);
 
     Row::new([idx, title, symbol, duration])
 }

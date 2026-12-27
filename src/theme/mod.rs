@@ -8,13 +8,13 @@ mod theme_config;
 mod theme_manager;
 mod theme_utils;
 
+pub(crate) use color_utils::interpolate_color;
 pub use color_utils::{SHARP_FACTOR, fade_color};
-pub(crate) use color_utils::{interpolate_color, scale_color};
 pub use display_theme::DisplayTheme;
 pub use gradients::{InactiveGradient, ProgressGradient};
 pub use import::{ProgressGradientRaw, ThemeImport};
 pub use parsed::*;
-pub use shimmer::{Bar, Sweep, animation_time, shimmer_line};
+pub use shimmer::{Bar, Sweep, animation_time, fade_edges, paint_cursor, shimmer_line};
 pub use theme_config::{ThemeConfig, ThemeIcons};
 pub use theme_manager::ThemeManager;
 
