@@ -3,7 +3,7 @@ use crate::{
     ui_state::{Mode, Pane, UiState},
     visualization::ProgressDisplay,
 };
-use ratatui::layout::{Constraint, Layout, Margin, Rect};
+use ratatui::layout::{Constraint, Layout, Rect};
 
 pub struct LayoutMinimal {
     pub search_bar: Rect,
@@ -74,8 +74,14 @@ impl LayoutMinimal {
             .saturating_sub(bc + widget_pad as u16 + widget_h) as usize;
         let block_h = (item_count + 2 + search_height as usize).min(available) as u16;
 
+        let lead = match state.get_mode() {
+            Mode::Search => 0,
+            _ if area.height <= FULLY_CONDENSED => 0,
+            _ => (available as u16 - block_h) / 3,
+        };
+
         let [bread_crumbs, upper_block, _gap, widget_spacing] = Layout::vertical([
-            Constraint::Length(bc),
+            Constraint::Length(bc + lead),
             Constraint::Length(block_h),
             Constraint::Min(widget_pad as u16),
             Constraint::Length(widget_h),
@@ -86,15 +92,11 @@ impl LayoutMinimal {
             Layout::vertical([Constraint::Length(search_height), Constraint::Fill(1)])
                 .areas(upper_block);
 
-        let inset = Margin::new(if state.borders_enabled() { 0 } else { 3 }, 0);
-        let bread_crumbs = bread_crumbs.inner(inset);
-        let widget = widget_spacing.inner(inset);
-
         LayoutMinimal {
             search_bar,
             bread_crumbs,
             content: song_window,
-            widget,
+            widget: widget_spacing,
         }
     }
 }

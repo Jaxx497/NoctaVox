@@ -37,15 +37,11 @@ impl RowPalette {
         }
     }
 
-    pub fn selected(c: Color) -> Self {
+    pub fn marked(t: &DisplayTheme) -> Self {
         RowPalette {
-            primary: c,
-            secondary: c,
-            accent: c,
-            muted: c,
-            hit: c,
-            search_title: c,
-            search_meta: c,
+            primary: t.marked(),
+            search_title: t.marked(),
+            ..Self::base(t)
         }
     }
 }
@@ -75,7 +71,7 @@ impl<'a> RowCtx<'a> {
             layout: &state.layout,
             icons: state.theme.icons(),
             palette_base: RowPalette::base(theme),
-            palette_selected: RowPalette::selected(theme.text_selected),
+            palette_selected: RowPalette::marked(theme),
         }
     }
 }
@@ -179,20 +175,13 @@ pub(crate) fn build_row(ctx: &RowCtx, song: &Arc<SimpleSong>, idx: usize) -> Row
     } else {
         &ctx.palette_base
     };
-    let row = match (&ctx.mode, ctx.layout) {
+    match (&ctx.mode, ctx.layout) {
         (Mode::Search | Mode::Power, _) => search(ctx, song, p),
         (Mode::Library | Mode::Queue, LayoutStyle::Traditional) => {
             standard_tracklist(ctx, song, idx, p)
         }
         (Mode::Library | Mode::Queue, LayoutStyle::Minimal) => minimal_tracklist(ctx, song, idx, p),
         _ => Row::default(),
-    };
-
-    match ms {
-        true => row
-            .fg(ctx.theme.text_selected)
-            .bg(ctx.state.theme.active.accent_inactive),
-        false => row,
     }
 }
 

@@ -1,6 +1,6 @@
 use crate::{
     library::Album,
-    theme::{DisplayTheme, fade_color, fade_edges, paint_cursor},
+    theme::{DisplayTheme, fade_color, fade_edges, paint_cursor, paint_rail},
     truncate_at_last_space,
     tui::widgets::sidebar::{
         KILL_WIDTH_ALBUM, KILL_WIDTH_PLAYLIST, create_sidebar_block, create_standard_list,
@@ -9,7 +9,7 @@ use crate::{
     ui_state::{AlbumSort, LayoutStyle, Pane, RowKind, SidebarRow, UiState},
 };
 use ratatui::{
-    layout::Rect,
+    layout::{Margin, Rect},
     style::Stylize,
     text::{Line, Span},
     widgets::{ListItem, ListState, StatefulWidget},
@@ -68,15 +68,30 @@ impl StatefulWidget for SideBarHandler {
             .sum();
         fade_edges(buf, inner, bg, offset > 0, height > inner.height as usize);
 
-        if let Some(rect) = selected_row_rect(state, inner) {
-            let pad_left = match state.layout {
-                LayoutStyle::Traditional => 1,
-                LayoutStyle::Minimal => 2,
+        if state.layout == LayoutStyle::Minimal && !theme.has_borders() {
+            let rail = Rect {
+                x: area.x,
+                width: 1,
+                height: inner.height.min(height as u16),
+                ..inner
             };
-            let bar = Rect {
-                x: rect.x.saturating_sub(pad_left),
-                width: rect.width + pad_left + 2,
-                ..rect
+            paint_rail(buf, rail, theme.rail());
+            fade_edges(buf, rail, bg, offset > 0, height > inner.height as usize);
+        }
+
+        if let Some(rect) = selected_row_rect(state, inner) {
+            let gap = if theme.has_borders() { 2 } else { 0 };
+            let bar = match state.layout {
+                LayoutStyle::Traditional => Rect {
+                    x: rect.x.saturating_sub(1),
+                    width: rect.width + 3,
+                    ..rect
+                },
+                LayoutStyle::Minimal => Rect {
+                    y: rect.y,
+                    height: rect.height,
+                    ..area.inner(Margin::new(gap, 0))
+                },
             };
             paint_cursor(buf, bar, cursor_bg, bg, mark, focus);
         }

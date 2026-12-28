@@ -16,7 +16,6 @@ use anyhow::anyhow;
 use anyhow::{Error, Result};
 use indexmap::IndexMap;
 use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
-use ratatui::widgets::Borders;
 use std::{sync::Arc, time::Duration};
 use voxio::{TapHandle, Vox};
 
@@ -169,7 +168,7 @@ impl UiState {
     }
 
     pub fn borders_enabled(&self) -> bool {
-        self.theme.active.border_display != Borders::NONE
+        self.theme.borders
     }
 
     pub fn is_fullscreen(&self) -> bool {
@@ -177,8 +176,9 @@ impl UiState {
     }
 
     pub fn set_theme(&mut self, theme: ThemeConfig) {
-        self.theme.cached_focused = ThemeManager::set_display_theme(&theme, true);
-        self.theme.cached_unfocused = ThemeManager::set_display_theme(&theme, false);
+        let borders = self.theme.borders;
+        self.theme.cached_focused = ThemeManager::set_display_theme(&theme, true, borders);
+        self.theme.cached_unfocused = ThemeManager::set_display_theme(&theme, false, borders);
         self.viz.spectrum_mut().set_decay(theme.spectrum.decay);
         self.theme.active = theme;
     }
@@ -234,5 +234,10 @@ impl UiState {
                 .cloned()
                 .unwrap_or_default(),
         );
+    }
+
+    pub fn toggle_borders(&mut self) {
+        self.theme.borders = !self.theme.borders;
+        self.set_theme(self.theme.active.clone());
     }
 }

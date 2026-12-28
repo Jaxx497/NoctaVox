@@ -177,6 +177,12 @@ pub fn paint_cursor(
     }
 }
 
+pub fn paint_rail(buf: &mut Buffer, rail: Rect, color: Color) {
+    for pos in rail.intersection(buf.area).positions() {
+        buf[pos].set_symbol("▌").set_fg(color);
+    }
+}
+
 pub fn fade_edges(buf: &mut Buffer, inner: Rect, bg: Color, above: bool, below: bool) {
     if inner.height > 7 {
         for (i, t) in FADE.into_iter().enumerate() {

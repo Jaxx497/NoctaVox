@@ -1,5 +1,5 @@
 use crate::{
-    theme::paint_cursor,
+    theme::{Bar, fade_edges, paint_cursor, paint_rail},
     tui::widgets::tracklist::{
         TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, create_empty_block, create_standard_table,
         create_table_block, get_padding,
@@ -66,22 +66,41 @@ impl StatefulWidget for SongTable {
         let mut local = TableState::default().with_selected(Some(sel.saturating_sub(offset)));
         StatefulWidget::render(table, area, buf, &mut local);
 
-        if tracklist && matches!(state.get_pane(), Pane::TrackList) {
+        if tracklist && state.layout == LayoutStyle::Minimal && !theme.has_borders() {
+            let rail = Rect {
+                x: area.x,
+                width: 1,
+                height: rows_area.height.min((end - offset) as u16),
+                ..rows_area
+            };
+            paint_rail(buf, rail, theme.rail());
+            fade_edges(buf, rail, theme.bg_global, offset > 0, end < total);
+        }
+
+        let (bar, bg) = match state.layout {
+            LayoutStyle::Traditional => (area.inner(Margin::new(1, 0)), theme.bg),
+            LayoutStyle::Minimal => {
+                let gap = if theme.has_borders() { 2 } else { 0 };
+                (area.inner(Margin::new(gap, 0)), theme.bg_global)
+            }
+        };
+
+        let on_list = matches!(state.get_pane(), Pane::TrackList);
+        for &i in state.get_multi_select_indices() {
+            if !(offset..end).contains(&i) || (on_list && i == sel) {
+                continue; // off screen, or the cursor's own row
+            }
+            let y = rows_area.y + (i - offset) as u16 * row_height;
+            let height = bar_height.min(rows_area.bottom().saturating_sub(y));
+            Bar::SELECTION.paint(buf, Rect { y, height, ..bar }, theme.marked_bg(), bg, None);
+        }
+
+        if tracklist && on_list {
             let above = sel.saturating_sub(offset).saturating_sub(local.offset()) as u16;
             let top = rows_area.y + above * row_height;
             let height = (top + bar_height)
                 .min(rows_area.bottom())
                 .saturating_sub(top);
-
-            let (bar, bg) = match state.layout {
-                LayoutStyle::Traditional => (area.inner(Margin::new(1, 0)), theme.bg),
-                LayoutStyle::Minimal => (rows_area.outer(Margin::new(2, 0)), theme.bg_global),
-            };
-
-            let (from, to) = match cursor_on_marked(state) {
-                true => (theme.accent, theme.accent),
-                false => (theme.cursor_bg(), bg),
-            };
 
             paint_cursor(
                 buf,
@@ -90,8 +109,11 @@ impl StatefulWidget for SongTable {
                     height,
                     ..bar
                 },
-                from,
-                to,
+                match cursor_on_marked(state) {
+                    true => theme.cursor_on_marked_bg(),
+                    false => theme.cursor_bg(),
+                },
+                bg,
                 theme.accent,
                 true,
             );

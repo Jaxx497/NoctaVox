@@ -95,7 +95,7 @@ pub fn create_standard_table<'a>(
     let widths = get_widths(state);
     let highlight_style = match state.get_pane() {
         Pane::TrackList if cursor_on_marked(state) => {
-            Style::new().fg(theme.text_selected).bg(theme.accent)
+            Style::new().fg(theme.marked()).bg(theme.cursor_on_marked_bg())
         }
         Pane::TrackList => Style::new().fg(theme.text_primary).bg(theme.cursor_bg()),
         _ => Style::new(),
@@ -275,8 +275,8 @@ fn get_padding(state: &UiState, theme: &DisplayTheme, area: Rect) -> Padding {
             }
         }
         LayoutStyle::Minimal => Padding {
-            left: if theme.has_borders() { 2 } else { 3 },
-            right: if theme.has_borders() { 2 } else { 3 },
+            left: 3,
+            right: if theme.has_borders() { 3 } else { 0 },
             top: if theme.has_borders() { 0 } else { 1 },
             bottom: if theme.has_borders() { 0 } else { 1 },
         },

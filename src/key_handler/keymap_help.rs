@@ -25,6 +25,7 @@ const HELP: &[HelpSection] = &[
             key("<control+r>", "Toggle repeat"),
             key("< / >", "Search"),
             key("<m>", "Toggle minimal mode"),
+            key("<b>", "Toggle borders"),
             key("<f>", "Fullscreen visualizer"),
             key("< = >", "Jump to now playing"),
             key("<j>, <k>, <up>, <down>", "Scroll"),

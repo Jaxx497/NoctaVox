@@ -104,8 +104,8 @@ fn get_padding(layout: &LayoutStyle, borders: Borders) -> Padding {
             bottom: 0,
         },
         LayoutStyle::Minimal => Padding {
-            left: if borders { 2 } else { 3 },
-            right: if borders { 2 } else { 3 },
+            left: 3,
+            right: if borders { 3 } else { 0 },
             top: v_pad,
             bottom: v_pad,
         },

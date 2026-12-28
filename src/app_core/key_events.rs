@@ -80,6 +80,7 @@ impl NoctaVox {
             Action::ThemeRefresh    => self.ui.refresh_current_theme(),
             Action::ThemeManager    => self.ui.open_theme_manager(),
             Action::CycleTheme(dir) => self.ui.cycle_theme(dir),
+            Action::ToggleBorders   => self.ui.toggle_borders(),
 
             // Ops
 

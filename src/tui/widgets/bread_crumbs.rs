@@ -4,7 +4,10 @@ use crate::{
 };
 use ratatui::{
     buffer::Buffer,
-    layout::{Layout, Rect},
+    layout::{
+        Constraint::{Fill, Length},
+        Layout, Rect,
+    },
     style::Stylize,
     text::{Line, Span},
     widgets::{StatefulWidget, Widget},
@@ -53,7 +56,12 @@ impl StatefulWidget for BreadCrumbs {
                 trail.push(title);
                 right.clear();
             } else {
-                let [_, _, title_row, details_row] = area.layout(&Layout::vertical([1; 4]));
+                let [_, _, title_row, details_row] = area.layout(&Layout::vertical([
+                    Length(1),
+                    Fill(1),
+                    Length(1),
+                    Length(1),
+                ]));
                 Line::from(title).centered().render(title_row, buf);
                 Line::from(details)
                     .centered()

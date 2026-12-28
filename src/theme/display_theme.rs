@@ -35,7 +35,29 @@ impl DisplayTheme {
         self.border_display != Borders::NONE
     }
 
+    pub fn marked(&self) -> Color {
+        match self.accent {
+            Color::Reset => self.text_selected,
+            _ => self.text_primary,
+        }
+    }
+
+    pub fn marked_bg(&self) -> Color {
+        interpolate_color(self.bg, self.accent, 0.12)
+    }
+
+    pub fn rail(&self) -> Color {
+        match self.accent {
+            Color::Reset => self.text_muted,
+            accent => interpolate_color(self.bg_global, accent, 0.35),
+        }
+    }
+
     pub fn cursor_bg(&self) -> Color {
         interpolate_color(self.bg, self.accent, 0.22)
+    }
+
+    pub fn cursor_on_marked_bg(&self) -> Color {
+        interpolate_color(self.bg, self.accent, 0.36)
     }
 }

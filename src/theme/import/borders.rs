@@ -3,7 +3,6 @@ use serde::{Deserialize, Deserializer};
 
 #[derive(Deserialize)]
 pub struct BorderScheme {
-    pub display: Option<bool>,
     #[serde(default, deserialize_with = "deserialize_border_type")]
     pub style: Option<BorderType>,
 }

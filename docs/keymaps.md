@@ -31,6 +31,7 @@ exception of searching as not to affect a user's search query.
 | Change Sidebar Size | `[` `]` |
 | Smooth Waveform | `{` `}` |
 | Minimal Mode | `m` |
+| Toggle Borders | `b` |
 | Fullscreen Progress View | `f` |
 | Cycle display widget | `w` |
 | ProgressBar View | `B` |

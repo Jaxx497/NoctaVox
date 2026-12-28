@@ -99,6 +99,7 @@ pub enum Action {
     CycleTheme(Incrementor),
     ThemeManager,
     ThemeRefresh,
+    ToggleBorders,
 
     SidebarToggle,
     SidebarExpand,

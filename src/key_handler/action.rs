@@ -89,6 +89,7 @@ fn global_commands(key: &KeyEvent, state: &UiState, mut buf_count: usize) -> Opt
             (_, Char('-')) => Some(Action::VolumeShift(-VOLUME_STEP)),
 
             (X, Char('m')) => Some(Action::SwapLayout),
+            (X, Char('b')) => Some(Action::ToggleBorders),
 
             // SCROLLING
             (X, Char('j')) | (X, Down) => Some(Action::Scroll(Director::Down(buf_count))),

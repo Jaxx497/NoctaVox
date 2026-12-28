@@ -2,12 +2,13 @@ use crate::{
     THEME_DIR,
     theme::{DisplayTheme, ThemeConfig, ThemeIcons, fade_color},
 };
+use ratatui::widgets::Borders;
 
 pub struct ThemeManager {
     pub active: ThemeConfig,
     pub cached_focused: DisplayTheme,
     pub cached_unfocused: DisplayTheme,
-
+    pub borders: bool,
     pub theme_lib: Vec<ThemeConfig>,
 }
 
@@ -15,13 +16,13 @@ impl ThemeManager {
     pub fn new() -> Self {
         let theme_lib = Self::collect_themes();
         let active = theme_lib.first().cloned().unwrap_or_default();
-
-        let cached_focused = Self::set_display_theme(&active, true);
-        let cached_unfocused = Self::set_display_theme(&active, false);
+        let cached_focused = Self::set_display_theme(&active, true, false);
+        let cached_unfocused = Self::set_display_theme(&active, false, false);
 
         ThemeManager {
             active,
             theme_lib,
+            borders: false,
             cached_focused,
             cached_unfocused,
         }
@@ -80,7 +81,15 @@ impl ThemeManager {
         themes
     }
 
-    pub(crate) fn set_display_theme(theme: &ThemeConfig, focused: bool) -> DisplayTheme {
+    pub(crate) fn set_display_theme(
+        theme: &ThemeConfig,
+        focused: bool,
+        borders: bool,
+    ) -> DisplayTheme {
+        let border_display = match borders {
+            true => Borders::ALL,
+            false => Borders::NONE,
+        };
         let is_dark = theme.is_dark;
 
         let progress_style = theme.progress_style;
@@ -104,7 +113,7 @@ impl ThemeManager {
 
                 accent: theme.accent,
                 border: theme.border_active,
-                border_display: theme.border_display,
+                border_display,
                 border_type: theme.border_type,
 
                 progress_style,
@@ -128,7 +137,7 @@ impl ThemeManager {
 
                 accent: theme.accent_inactive,
                 border: theme.border_inactive,
-                border_display: theme.border_display,
+                border_display,
                 border_type: theme.border_type,
 
                 progress_style,
@@ -139,5 +148,11 @@ impl ThemeManager {
                 waveform,
             },
         }
+    }
+}
+
+impl Default for ThemeManager {
+    fn default() -> Self {
+        Self::new()
     }
 }

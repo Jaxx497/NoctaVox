@@ -38,7 +38,10 @@ impl StatefulWidget for SearchBar {
                 },
                 3,
             ),
-            _ => (1, 2),
+            _ => match layout {
+                LayoutStyle::Traditional => (1, 2),
+                LayoutStyle::Minimal => (1, 3),
+            },
         };
 
         let search = state.search.get_widget_mut();

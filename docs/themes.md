@@ -83,7 +83,7 @@ A theme file may contain the following sections:
 [colors] 
 
 # Optional
-[borders]                   # Controls border type/visibility
+[borders]                   # Controls border style
 [progress]                  # Global settings for progress widgets
 [progress.bar]              # Settings for progress bar         (overrides [progress])
 [progress.waveform]         # Settings for waveform widget      (overrides [progress])
@@ -208,7 +208,6 @@ symbol_unplayed = "▱"
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| display | bool | true | Enable borders |
 | style | [BorderStyle](#border-styles) | rounded | Border style |
 
 

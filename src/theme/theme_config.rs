@@ -2,7 +2,7 @@ use crate::{
     config::UserIcons,
     theme::{
         ParsedBar, ParsedOscillo, ParsedSpectrum, ParsedWaveform, ProgressGradient, ThemeImport,
-        theme_utils::{parse_borders, parse_display},
+        theme_utils::parse_display,
     },
     user_config,
 };
@@ -10,7 +10,7 @@ use anyhow::{Result, anyhow};
 use ratatui::{
     style::Color,
     symbols::Marker,
-    widgets::{BorderType, Borders},
+    widgets::BorderType,
 };
 use std::{path::Path, rc::Rc, sync::Arc};
 
@@ -41,7 +41,6 @@ pub struct ThemeConfig {
     pub accent_inactive: Color, // Selection inactive
 
     // Border configuration
-    pub border_display: Borders,
     pub border_type: BorderType,
 
     // Progress Displays
@@ -127,14 +126,6 @@ impl TryFrom<&ThemeImport> for ThemeConfig {
 
             accent,
             accent_inactive: *colors.accent_inactive,
-
-            border_display: parse_borders(
-                config
-                    .borders
-                    .as_ref()
-                    .and_then(|b| b.display)
-                    .unwrap_or(true),
-            ),
 
             border_type: config
                 .borders
@@ -258,7 +249,6 @@ impl Default for ThemeConfig {
             accent: GOLD,
             accent_inactive: GOLD_FADED,
 
-            border_display: Borders::ALL,
             border_type: BorderType::Rounded,
 
             progress_style: Marker::Braille,

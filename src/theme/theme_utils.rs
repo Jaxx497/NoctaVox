@@ -1,7 +1,7 @@
 use std::str::FromStr;
 
 use anyhow::{Result, anyhow};
-use ratatui::{style::Color, symbols::Marker, widgets::Borders};
+use ratatui::{style::Color, symbols::Marker};
 
 pub(super) fn parse_color(s: &str) -> Result<Color> {
     match s {
@@ -24,13 +24,6 @@ pub(super) fn parse_rgb(s: &str) -> Result<Color> {
     Err(anyhow!(
         "Invalid rgb input: {s}\nExpected ex: \"rgb(255, 50, 120)\""
     ))
-}
-
-pub(super) fn parse_borders(b: bool) -> Borders {
-    match b {
-        true => Borders::ALL,
-        false => Borders::NONE,
-    }
 }
 
 pub(super) fn parse_display(s: Option<&str>) -> Marker {

@@ -12,6 +12,7 @@ pub struct UiSnapshot {
     pub album_sort: String,
     pub sidebar_percentage: u16,
 
+    pub borders: Option<bool>,
     pub layout: String,
     pub theme_name: String,
 
@@ -47,6 +48,10 @@ impl UiSnapshot {
             pairs.push(("ui_song_offset", self.song_sel_offset.to_string()))
         }
 
+        if let Some(on) = self.borders {
+            pairs.push(("ui_borders", on.to_string()));
+        }
+
         pairs
     }
 
@@ -59,6 +64,7 @@ impl UiSnapshot {
                 "ui_pane" => snapshot.pane = value,
                 "ui_progress_display" => snapshot.progress_display = value,
                 "ui_theme" => snapshot.theme_name = value,
+                "ui_borders" => snapshot.borders = value.parse().ok(),
                 "ui_layout" => snapshot.layout = value,
                 "ui_album_sort" => snapshot.album_sort = value,
                 "ui_sidebar_key" => snapshot.sidebar_key = value,
@@ -96,6 +102,7 @@ impl UiState {
 
             theme_name: self.theme.active.name.to_owned(),
             layout: self.layout.to_string(),
+            borders: Some(self.theme.borders),
 
             song_selection: self.nav.table_pos.selected(),
             song_sel_offset: self.nav.table_pos.offset(),
@@ -147,12 +154,11 @@ impl UiState {
 
         let ui_snapshot = UiSnapshot::from_values(ui_pairs);
         self.layout = LayoutStyle::from_str(&ui_snapshot.layout);
+        self.theme.borders = ui_snapshot.borders.unwrap_or(false);
 
-        if !ui_snapshot.theme_name.is_empty()
-            && let Some(theme) = self.theme.find_theme_by_name(&ui_snapshot.theme_name)
-        {
-            self.set_theme(theme.clone());
-        }
+        let saved = self.theme.find_theme_by_name(&ui_snapshot.theme_name);
+        let theme = saved.unwrap_or(&self.theme.active).clone();
+        self.set_theme(theme);
 
         self.nav.sidebar.collapsed = ui_snapshot
             .sidebar_collapsed
