@@ -17,7 +17,6 @@ accent              = "#a9dc76"
 accent_inactive     = "#6e9450"
 
 [borders]
-display             = true
 style               = "rounded"
 
 [progress]

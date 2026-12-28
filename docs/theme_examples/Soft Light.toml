@@ -24,7 +24,6 @@ style               = "block8"
 mirror              = true
 
 [borders]
-display             = false
 style         = "rounded"
 
 [meta]

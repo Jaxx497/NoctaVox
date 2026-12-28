@@ -16,9 +16,6 @@ border_inactive     = "#363646"
 accent              = "#d27e99"
 accent_inactive     = "#8a526a"
 
-[borders]
-display             = false
-
 [progress]
 color               = ["#ff5d62", "#ffa066", "#e6c384", "#98bb6c", "#d27e99"]
 peed               = 6

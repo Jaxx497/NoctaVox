@@ -27,7 +27,6 @@ symbol_unplayed     = ""
 mirror              = true
 
 [borders]
-display             = true
 style               = "thick"
 
 [meta]

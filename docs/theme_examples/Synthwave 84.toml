@@ -17,7 +17,6 @@ accent              = "#ff7edb"
 accent_inactive     = "#aa5494"
 
 [borders]
-display             = true
 style               = "double"
 
 [progress]

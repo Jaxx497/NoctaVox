@@ -16,9 +16,6 @@ border_inactive     = "#504945"
 accent              = "#b8bb26"
 accent_inactive     = "#98971a"
 
-[borders]
-display             = false
-
 [progress]
 color               = ["#fabd2f", "#fb4934", "#fdf6f8"]
 style               = "block8"

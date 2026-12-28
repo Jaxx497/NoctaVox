@@ -16,8 +16,5 @@ border_inactive     = "#4C566A"
 accent              = "#88C0D0"
 accent_inactive     = "#5E81AC"
 
-[borders]
-display             = false
-
 [icons]
 decorator = ""

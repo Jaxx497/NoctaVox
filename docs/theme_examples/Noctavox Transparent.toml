@@ -24,7 +24,6 @@ unplayed            = "dimmed"
 speed               = 2
 
 [borders]
-display             = true
 style               = "rounded"
 
 [icons]

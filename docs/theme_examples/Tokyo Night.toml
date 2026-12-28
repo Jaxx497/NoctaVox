@@ -16,9 +16,6 @@ border_inactive     = "#2a2f4a"
 accent              = "#c099ff"
 accent_inactive     = "#7a5fb8"
 
-[borders]
-display             = false
-
 [progress]
 color               = ["#ff007c", "#ff7ac6", "#c099ff", "#7aa2f7", "#73daca", "#9ece6a", "#ff9e64"]
 speed               = 6

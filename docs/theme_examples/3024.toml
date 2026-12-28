@@ -17,7 +17,6 @@ accent              = "#01a252"
 accent_inactive     = "#016b36"
 
 [borders]
-display             = true
 style               = "thick"
 
 [progress]
