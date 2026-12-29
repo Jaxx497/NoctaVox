@@ -5,7 +5,6 @@ pub use song_table::SongTable;
 use unicode_width::UnicodeWidthStr;
 
 use crate::{
-    DurationStyle, get_readable_duration,
     theme::DisplayTheme,
     truncate_at_last_space,
     tui::widgets::tracklist::{row::CellFactory, song_table::cursor_on_marked},
@@ -14,7 +13,7 @@ use crate::{
 use ratatui::{
     layout::{Constraint, Flex, HorizontalAlignment, Rect},
     style::{Style, Stylize},
-    text::{Line, Span},
+    text::Line,
     widgets::{Block, Padding, Row, Table},
 };
 
@@ -26,6 +25,9 @@ const SCROLL_PAD: f32 = 0.25;
 pub(super) const TRAD_ROW_HEIGHT: u16 = 2;
 pub(super) const TRAD_ROW_MARGIN: u16 = 1;
 pub(super) const TRAD_ROW_STRIDE: u16 = TRAD_ROW_HEIGHT + TRAD_ROW_MARGIN;
+
+const HEADER_HEIGHT: u16 = 3; // name, details, gap
+const HEADER_MIN_PANE: u16 = 20;
 
 pub(super) fn get_widths(state: &UiState) -> Vec<Constraint> {
     match state.get_mode() {
@@ -94,10 +96,8 @@ pub fn create_standard_table<'a>(
 ) -> Table<'a> {
     let widths = get_widths(state);
     let highlight_style = match state.get_pane() {
-        Pane::TrackList if cursor_on_marked(state) => {
-            Style::new().fg(theme.marked()).bg(theme.cursor_on_marked_bg())
-        }
-        Pane::TrackList => Style::new().fg(theme.text_primary).bg(theme.cursor_bg()),
+        Pane::TrackList if cursor_on_marked(state) => Style::new().bg(theme.cursor_on_marked_bg()),
+        Pane::TrackList => Style::new().bg(theme.cursor_bg()),
         _ => Style::new(),
     };
 
@@ -117,7 +117,7 @@ pub(super) fn create_table_block(
     let pane = state.get_pane();
     let decorator = &state.theme.icons().decorator;
 
-    let title = get_title(state, area).centered();
+    let title = get_title(state, theme, area).centered();
     let keymaps = match pane {
         Pane::TrackList => get_keymaps(mode, decorator),
         _ => String::default(),
@@ -162,77 +162,72 @@ pub fn create_empty_block(theme: &DisplayTheme, title: &str) -> Block<'static> {
         .bg(theme.bg)
 }
 
-fn get_title(state: &UiState, area: Rect) -> Line<'static> {
-    if state.layout == LayoutStyle::Minimal {
+/// The two-line title only fits in taller panes. Shorter ones put it on the top edge.
+pub(super) fn has_header(state: &UiState, area: Rect) -> bool {
+    state.layout == LayoutStyle::Traditional
+        && matches!(state.get_mode(), Mode::Library | Mode::Queue)
+        && area.height >= HEADER_MIN_PANE
+}
+
+/// Album over `artist · year`. Playlists and the queue only have a name.
+pub(super) fn title_lines(state: &UiState, theme: &DisplayTheme, width: u16) -> [Line<'static>; 2] {
+    let fit = |s: &str, room: usize| match s.width() > room {
+        true => truncate_at_last_space(s, room.saturating_sub(1)) + "…",
+        false => s.to_string(),
+    };
+
+    let mut year = String::new();
+    let (name, artist) = if *state.get_mode() == Mode::Queue {
+        ("Queue".to_string(), String::new())
+    } else if let Some(album) = state.get_selected_album() {
+        if let Some(y) = album.year.filter(|y| *y != 0) {
+            year = format!(" · {y}");
+        }
+        let name = match album.title.is_empty() {
+            true => "[Unknown Album]".to_string(),
+            false => album.title.to_string(),
+        };
+        (name, album.get_album_artist().to_string())
+    } else if let Some(playlist) = state.get_selected_playlist() {
+        (playlist.name.clone(), String::new())
+    } else if let Some(artist) = state.get_selected_group_label() {
+        ("All tracks".to_string(), artist.to_string())
+    } else {
+        Default::default()
+    };
+
+    let width = width as usize;
+    let artist = fit(&artist, width.saturating_sub(year.width()));
+    [
+        Line::from(fit(&name, width).fg(theme.text_primary).bold()),
+        Line::from_iter([artist.fg(theme.text_secondary), year.fg(theme.text_muted)]),
+    ]
+}
+
+/// What goes on the pane's top edge.
+fn get_title(state: &UiState, theme: &DisplayTheme, area: Rect) -> Line<'static> {
+    if state.layout == LayoutStyle::Minimal || has_header(state, area) {
         return Line::default();
     }
 
-    let focus = matches!(state.get_pane(), Pane::TrackList);
-    let theme = state.theme.get_display_theme(focus);
-    let mode = state.get_mode();
-    let decorator = &state.theme.icons().decorator;
-    let total = state.get_legal_songs().len();
-    let third = (area.width / 3) as usize;
-
-    if matches!(mode, Mode::Queue | Mode::Search) {
-        let count_str = match total {
+    if *state.get_mode() == Mode::Search {
+        let count = match state.get_legal_songs().len() {
             1 => "[1 Song] ".to_string(),
-            _ => format!("[{total} Songs] "),
+            n => format!("[{n} Songs] "),
         };
-        Line::from_iter([
-            Span::from(match mode {
-                Mode::Queue => " Queue ",
-                _ => " Total: ",
-            })
-            .fg(theme.accent),
-            count_str.fg(theme.text_muted),
-        ])
-    } else if let Some(album) = state.get_selected_album() {
-        let album_title = match album.title.is_empty() {
-            true => "[Unknown Album]".to_string(),
-            false => truncate_at_last_space(&album.title, third),
-        };
-        let year_str = album
-            .year
-            .filter(|y| *y != 0)
-            .map_or(String::new(), |y| format!(" [{y}]"));
-        Line::from_iter([
-            Span::from(format!(" {album_title}"))
-                .fg(theme.text_secondary)
-                .italic(),
-            Span::from(year_str).fg(theme.text_muted),
-            Span::from(format!(" {decorator} ")).fg(theme.text_muted),
-            Span::from(album.get_album_artist().to_string()).fg(theme.accent),
-            Span::from(format!(" [{total} Songs] ")).fg(theme.text_muted),
-        ])
-    } else {
-        let name = state
-            .get_selected_playlist()
-            .map(|p| p.name.clone())
-            .or_else(|| {
-                state
-                    .get_selected_group_label()
-                    .map(|a| format!("{a} [ALL SONGS]"))
-            });
-
-        let dur = state.get_legal_songs_dur();
-        let readable = get_readable_duration(dur, DurationStyle::Clean);
-        let info = match total {
-            0 => String::default(),
-            1 => format!("[1 Song ⫽ {readable}] "),
-            _ => format!("[{total} Songs ⫽ {readable}] "),
-        };
-
-        match name {
-            Some(name) => Line::from_iter([
-                " ".into(),
-                truncate_at_last_space(&name, third).fg(theme.text_secondary),
-                format!(" {decorator} ").fg(theme.text_muted),
-                info.fg(theme.text_muted),
-            ]),
-            None => format!(" {info}").fg(theme.text_muted).into(),
-        }
+        return Line::from_iter([" Total: ".fg(theme.accent), count.fg(theme.text_muted)]);
     }
+
+    // Half each for the name and details, less the corners, spaces and dot.
+    let half = area.width.saturating_sub(7) / 2;
+    let [mut title, details] = title_lines(state, theme, half);
+    title.spans.insert(0, " ".into());
+    if details.width() > 0 {
+        title.push_span(" · ".fg(theme.text_muted));
+        title.spans.extend(details.spans);
+    }
+    title.push_span(" ");
+    title
 }
 
 pub(super) fn scroll_offset(
@@ -259,18 +254,20 @@ pub(super) fn scroll_offset(
 fn get_padding(state: &UiState, theme: &DisplayTheme, area: Rect) -> Padding {
     match state.layout {
         LayoutStyle::Traditional => {
-            let ink = state
-                .get_legal_songs()
-                .len()
-                .saturating_mul(TRAD_ROW_STRIDE as usize);
-            let border_h = if theme.has_borders() { 2 } else { 0 };
-            let avail = area.height.saturating_sub(border_h) as usize;
-            let top = (avail.saturating_sub(ink) / 2).max(1) as u16;
+            let lead = match has_header(state, area) {
+                true => 1 + HEADER_HEIGHT,
+                false => 1,
+            };
+            let rows = state.get_legal_songs().len() * TRAD_ROW_STRIDE as usize;
+            let ink = lead as usize + rows.saturating_sub(TRAD_ROW_MARGIN as usize);
+            // The top and bottom edges hold titles, with or without borders.
+            let avail = area.height.saturating_sub(2) as usize;
+            let border = theme.has_borders() as u16;
 
             Padding {
-                left: 4,
-                right: 4,
-                top,
+                left: 4 - border,
+                right: 3 - border,
+                top: lead + (avail.saturating_sub(ink) / 2) as u16,
                 bottom: 1,
             }
         }

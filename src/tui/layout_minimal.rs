@@ -13,32 +13,29 @@ pub struct LayoutMinimal {
 }
 
 const MIN_WINDOW_WIDTH: u16 = 50;
-const TOP_WIN_CAP_PERCENTAGE: f32 = 15.0;
 const WIDGET_PERCENTAGE: f32 = 0.10;
-const FULLY_CONDENSED: u16 = 20;
+const WIDGET_MIN_HEIGHT: u16 = 3;
+const ROOMY: u16 = 28;
 
 impl LayoutMinimal {
     pub fn new(area: Rect, state: &mut UiState) -> Self {
         let is_progress_display = state.metrics.is_active();
-        let widget_pad = match area.height > FULLY_CONDENSED {
-            true => 2,
-            false => 1,
-        };
+        let widget_pad = (area.height >= ROOMY) as u16 + state.borders_enabled() as u16;
 
-        let (search_height, bc) = match state.get_mode() {
-            Mode::Search => match state.borders_enabled() {
-                true => (5, 0),
-                false => (3, 0),
-            },
-            _ if area.height > FULLY_CONDENSED => (0, BreadCrumbs::height(state)),
-            _ => (0, 1),
+        let searching = matches!(state.get_mode(), Mode::Search);
+        let search_height = match (searching, state.borders_enabled()) {
+            (false, _) => 0,
+            (true, true) => 5,
+            (true, false) => 3,
         };
 
         let widget_h = match is_progress_display {
             false => 0,
-            true => match (state.viz.get_progress_display(), area.height > 20) {
-                (ProgressDisplay::ProgressBar, _) | (_, false) => 3,
-                _ => (area.height as f32 * WIDGET_PERCENTAGE).ceil() as u16,
+            true => match state.viz.get_progress_display() {
+                ProgressDisplay::ProgressBar => WIDGET_MIN_HEIGHT,
+                _ => {
+                    ((area.height as f32 * WIDGET_PERCENTAGE).ceil() as u16).max(WIDGET_MIN_HEIGHT)
+                }
             },
         };
 
@@ -53,8 +50,7 @@ impl LayoutMinimal {
             _ => state.get_legal_songs().len(),
         };
 
-        let upper_pct = ((area.height.saturating_sub(20) as f32 / 12.0) * TOP_WIN_CAP_PERCENTAGE)
-            .clamp(0.0, TOP_WIN_CAP_PERCENTAGE) as u16;
+        let upper_pad = (area.height.saturating_sub(11) / 5).min(area.height * 15 / 100);
 
         let widget_per = match (state.metrics.is_active(), state.viz.get_progress_display()) {
             (false, _) => 7,
@@ -63,27 +59,32 @@ impl LayoutMinimal {
         };
 
         let [_upper_pad, middle, _bottom_pad] = Layout::vertical([
-            Constraint::Percentage(upper_pct),
+            Constraint::Length(upper_pad),
             Constraint::Fill(1),
             Constraint::Percentage(widget_per),
         ])
         .areas(main_area);
 
-        let available = middle
-            .height
-            .saturating_sub(bc + widget_pad as u16 + widget_h) as usize;
-        let block_h = (item_count + 2 + search_height as usize).min(available) as u16;
+        let room = middle.height.saturating_sub(widget_pad + widget_h);
+        let wanted = (item_count + 2).min(u16::MAX as usize / 2) as u16 + search_height;
+        let full = BreadCrumbs::height(state);
+        let bc = match searching {
+            true => 0,
+            false if area.height >= ROOMY || full + wanted <= room => full,
+            false => 1,
+        };
 
-        let lead = match state.get_mode() {
-            Mode::Search => 0,
-            _ if area.height <= FULLY_CONDENSED => 0,
-            _ => (available as u16 - block_h) / 3,
+        let available = room.saturating_sub(bc);
+        let block_h = wanted.min(available);
+        let lead = match searching {
+            true => 0,
+            false => (available - block_h) / 3,
         };
 
         let [bread_crumbs, upper_block, _gap, widget_spacing] = Layout::vertical([
             Constraint::Length(bc + lead),
             Constraint::Length(block_h),
-            Constraint::Min(widget_pad as u16),
+            Constraint::Min(widget_pad),
             Constraint::Length(widget_h),
         ])
         .areas(middle);

@@ -31,17 +31,11 @@ impl StatefulWidget for SearchBar {
         };
 
         let (pd_y, pd_x) = match theme.border_display {
-            Borders::NONE => (
-                match layout {
-                    LayoutStyle::Traditional => 2,
-                    LayoutStyle::Minimal => 1,
-                },
-                3,
-            ),
-            _ => match layout {
-                LayoutStyle::Traditional => (1, 2),
+            Borders::NONE => match layout {
+                LayoutStyle::Traditional => (2, 4),
                 LayoutStyle::Minimal => (1, 3),
             },
+            _ => (1, 3),
         };
 
         let search = state.search.get_widget_mut();

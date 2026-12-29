@@ -1,4 +1,6 @@
-use crate::theme::{ParsedBar, ParsedOscillo, ParsedSpectrum, ParsedWaveform, interpolate_color};
+use crate::theme::{
+    ParsedBar, ParsedOscillo, ParsedSpectrum, ParsedWaveform, fade_color, interpolate_color,
+};
 use ratatui::{
     style::Color,
     symbols::Marker,
@@ -33,6 +35,19 @@ pub struct DisplayTheme {
 impl DisplayTheme {
     pub fn has_borders(&self) -> bool {
         self.border_display != Borders::NONE
+    }
+
+    /// `text_secondary` mixed with grey text. Only fading it washes out on light themes.
+    pub fn text_quiet(&self) -> Color {
+        match interpolate_color(self.bg, self.text_primary, 0.5) {
+            grey @ Color::Rgb(..) => interpolate_color(grey, self.text_secondary, 0.5),
+            _ => fade_color(self.dark, self.text_secondary, 0.8), // transparent background
+        }
+    }
+
+    /// `text_muted` on the cursor's row.
+    pub fn text_muted_lit(&self) -> Color {
+        interpolate_color(self.bg, self.text_primary, 0.65)
     }
 
     pub fn marked(&self) -> Color {

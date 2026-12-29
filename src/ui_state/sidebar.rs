@@ -28,6 +28,12 @@ impl Sidebar {
     }
 }
 
+impl Default for Sidebar {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UiState {
     pub(super) fn is_collapsed(&self, key: &NodeKey) -> bool {
         self.nav.sidebar.collapsed.contains(key)

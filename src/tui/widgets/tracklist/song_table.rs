@@ -2,9 +2,9 @@ use crate::{
     theme::{Bar, fade_edges, paint_cursor, paint_rail},
     tui::widgets::tracklist::{
         TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, create_empty_block, create_standard_table,
-        create_table_block, get_padding,
+        create_table_block, has_header,
         row::{RowCtx, build_row},
-        scroll_offset,
+        scroll_offset, title_lines,
     },
     ui_state::{LayoutStyle, Mode, Pane, UiState},
 };
@@ -32,8 +32,6 @@ impl StatefulWidget for SongTable {
         let ctx = RowCtx::new(state);
 
         let total = songs.len();
-        let padding = get_padding(state, theme, area);
-        let borders = if theme.has_borders() { 2 } else { 0 };
         let tracklist = matches!(&ctx.mode, Mode::Library | Mode::Queue);
         let trad_rows = tracklist && matches!(ctx.layout, LayoutStyle::Traditional);
         let (row_height, bar_height) = match trad_rows {
@@ -41,12 +39,10 @@ impl StatefulWidget for SongTable {
             false => (1, 1),
         };
 
-        let capacity = (area
-            .height
-            .saturating_sub(borders + padding.top + padding.bottom)
-            .max(1) as usize)
-            .div_ceil(row_height as usize)
-            .max(1);
+        let block = create_table_block(state, theme, area);
+        let rows_area = block.inner(area);
+
+        let capacity = rows_area.height.max(1).div_ceil(row_height) as usize;
         let sel = state.nav.table_pos.selected().unwrap_or(0);
         let offset = scroll_offset(total, capacity, sel, state.nav.table_pos.offset());
         let end = (offset + capacity).min(total);
@@ -57,35 +53,51 @@ impl StatefulWidget for SongTable {
             .map(|(i, song)| build_row(&ctx, song, i + offset))
             .collect();
 
-        let block = create_table_block(state, theme, area);
-        let rows_area = block.inner(area);
+        let header = has_header(state, area).then(|| {
+            let room = Rect {
+                y: area.y + 2,
+                height: 2,
+                ..area.inner(Margin::new(4, 0))
+            };
+            (room, title_lines(state, theme, room.width))
+        });
 
         let table = create_standard_table(rows, state, theme, block);
         state.nav.table_pos.select(Some(sel));
         *state.nav.table_pos.offset_mut() = offset;
         let mut local = TableState::default().with_selected(Some(sel.saturating_sub(offset)));
         StatefulWidget::render(table, area, buf, &mut local);
+        // The table scrolls further when the selected row doesn't fully fit.
+        let offset = offset + local.offset();
 
-        if tracklist && state.layout == LayoutStyle::Minimal && !theme.has_borders() {
+        if let Some((room, lines)) = header {
+            for (line, row) in lines.into_iter().zip(room.rows()) {
+                line.centered().render(row, buf);
+            }
+        }
+
+        let on_list = matches!(state.get_pane(), Pane::TrackList);
+        let minimal = state.layout == LayoutStyle::Minimal;
+        let bg = if minimal { theme.bg_global } else { theme.bg };
+        let gap = match (theme.has_borders(), minimal) {
+            (true, _) => 2,
+            (false, true) => 0,
+            (false, false) => 1,
+        };
+        let bar = area.inner(Margin::new(gap, 0));
+
+        if tracklist && !theme.has_borders() && (minimal || on_list) {
+            let ink = (end - offset) as u16 * row_height - (row_height - bar_height);
             let rail = Rect {
-                x: area.x,
+                x: bar.x,
                 width: 1,
-                height: rows_area.height.min((end - offset) as u16),
+                height: rows_area.height.min(ink),
                 ..rows_area
             };
             paint_rail(buf, rail, theme.rail());
-            fade_edges(buf, rail, theme.bg_global, offset > 0, end < total);
+            fade_edges(buf, rail, bg, offset > 0, end < total);
         }
 
-        let (bar, bg) = match state.layout {
-            LayoutStyle::Traditional => (area.inner(Margin::new(1, 0)), theme.bg),
-            LayoutStyle::Minimal => {
-                let gap = if theme.has_borders() { 2 } else { 0 };
-                (area.inner(Margin::new(gap, 0)), theme.bg_global)
-            }
-        };
-
-        let on_list = matches!(state.get_pane(), Pane::TrackList);
         for &i in state.get_multi_select_indices() {
             if !(offset..end).contains(&i) || (on_list && i == sel) {
                 continue; // off screen, or the cursor's own row
@@ -96,7 +108,7 @@ impl StatefulWidget for SongTable {
         }
 
         if tracklist && on_list {
-            let above = sel.saturating_sub(offset).saturating_sub(local.offset()) as u16;
+            let above = sel.saturating_sub(offset) as u16;
             let top = rows_area.y + above * row_height;
             let height = (top + bar_height)
                 .min(rows_area.bottom())

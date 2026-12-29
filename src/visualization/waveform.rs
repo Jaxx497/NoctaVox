@@ -83,6 +83,12 @@ impl WaveformManager {
     }
 }
 
+impl Default for WaveformManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // Internal waveform methods
 impl WaveformManager {
     fn clear(&mut self) {

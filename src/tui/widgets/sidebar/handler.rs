@@ -10,7 +10,7 @@ use crate::{
 };
 use ratatui::{
     layout::{Margin, Rect},
-    style::Stylize,
+    style::{Color, Modifier, Stylize},
     text::{Line, Span},
     widgets::{ListItem, ListState, StatefulWidget},
 };
@@ -44,14 +44,15 @@ impl StatefulWidget for SideBarHandler {
 
         let items = state.nav.sidebar.rows[start..end]
             .iter()
-            .map(|row| render_row(row, state, area, theme))
+            .enumerate()
+            .map(|(i, row)| render_row(row, state, area, theme, selected == Some(start + i)))
             .collect();
 
         let block = create_sidebar_block(state, theme, area);
         let inner = block.inner(area);
         let (mark, cursor_bg) = (theme.accent, theme.cursor_bg());
 
-        let list = create_standard_list(items, theme, area, block);
+        let list = create_standard_list(items, area, block);
 
         let mut local = ListState::default()
             .with_offset(offset - start)
@@ -68,7 +69,7 @@ impl StatefulWidget for SideBarHandler {
             .sum();
         fade_edges(buf, inner, bg, offset > 0, height > inner.height as usize);
 
-        if state.layout == LayoutStyle::Minimal && !theme.has_borders() {
+        if !theme.has_borders() && (focus || state.layout == LayoutStyle::Minimal) {
             let rail = Rect {
                 x: area.x,
                 width: 1,
@@ -81,17 +82,10 @@ impl StatefulWidget for SideBarHandler {
 
         if let Some(rect) = selected_row_rect(state, inner) {
             let gap = if theme.has_borders() { 2 } else { 0 };
-            let bar = match state.layout {
-                LayoutStyle::Traditional => Rect {
-                    x: rect.x.saturating_sub(1),
-                    width: rect.width + 3,
-                    ..rect
-                },
-                LayoutStyle::Minimal => Rect {
-                    y: rect.y,
-                    height: rect.height,
-                    ..area.inner(Margin::new(gap, 0))
-                },
+            let bar = Rect {
+                y: rect.y,
+                height: rect.height,
+                ..area.inner(Margin::new(gap, 0))
             };
             paint_cursor(buf, bar, cursor_bg, bg, mark, focus);
         }
@@ -122,7 +116,9 @@ fn render_row(
     state: &UiState,
     area: Rect,
     theme: &DisplayTheme,
+    cursor: bool,
 ) -> ListItem<'static> {
+    let (muted, title_mod) = cursor_style(theme, cursor);
     let icons = state.theme.icons();
     let key = row.collapse_key();
     let folded = key
@@ -145,7 +141,7 @@ fn render_row(
             let label = root.label().to_uppercase();
 
             ListItem::new(Line::from_iter([
-                Span::from(prefix).fg(theme.text_muted),
+                Span::from(prefix).fg(muted),
                 Span::from(label).underlined().fg(theme.accent).bold(),
             ]))
         }
@@ -162,8 +158,8 @@ fn render_row(
             };
 
             ListItem::new(Line::from_iter([
-                Span::from(prefix).fg(theme.text_muted),
-                name_span,
+                Span::from(prefix).fg(muted),
+                name_span.add_modifier(title_mod),
             ]))
         }
 
@@ -173,12 +169,12 @@ fn render_row(
             };
 
             let artist_line = Line::from_iter([
-                Span::from(prefix).fg(theme.text_muted),
+                Span::from(prefix).fg(muted),
                 Span::from(artist.to_string()).fg(theme.text_secondary),
             ]);
 
             match folded {
-                true => ListItem::new(artist_line),
+                true => ListItem::new(artist_line.add_modifier(title_mod)),
                 false => ListItem::new(vec![
                     artist_line,
                     album_line(
@@ -188,6 +184,7 @@ fn render_row(
                         area,
                         state,
                         theme,
+                        cursor,
                     ),
                 ]),
             }
@@ -198,7 +195,9 @@ fn render_row(
                 return ListItem::new("");
             };
 
-            ListItem::new(album_line(album, prefix, padding, area, state, theme))
+            ListItem::new(album_line(
+                album, prefix, padding, area, state, theme, cursor,
+            ))
         }
 
         RowKind::Playlist(id) => {
@@ -232,11 +231,21 @@ fn render_row(
 
             ListItem::new(Line::from_iter([
                 Span::from(prefix),
-                Span::from(name).fg(theme.text_secondary),
+                Span::from(name)
+                    .fg(theme.text_secondary)
+                    .add_modifier(title_mod),
                 Span::from(" ".repeat(gap)),
-                Span::from(count_str).fg(theme.text_muted),
+                Span::from(count_str).fg(muted),
             ]))
         }
+    }
+}
+
+/// The cursor's row keeps its colors, with a bold name and stronger muted text.
+fn cursor_style(theme: &DisplayTheme, cursor: bool) -> (Color, Modifier) {
+    match cursor {
+        true => (theme.text_muted_lit(), Modifier::BOLD),
+        false => (theme.text_muted, Modifier::empty()),
     }
 }
 
@@ -252,7 +261,13 @@ fn album_line(
     area: Rect,
     state: &UiState,
     theme: &DisplayTheme,
+    cursor: bool,
 ) -> Line<'static> {
+    let (muted, title_mod) = cursor_style(theme, cursor);
+    let fade = |color, factor| match cursor {
+        true => color,
+        false => fade_color(theme.dark, color, factor),
+    };
     let prefix_w = prefix.width() as u16;
 
     let mut year = album.year.map_or("????".to_string(), |y| format!("{y}"));
@@ -276,24 +291,26 @@ fn album_line(
         .saturating_sub((album_title.width() + year.width()) as u16 + padding + prefix_w)
         as usize;
 
+    let album_title = Span::from(album_title).add_modifier(title_mod);
+
     match state.nav.get_album_sort() {
         AlbumSort::Title => Line::from_iter([
             Span::from(prefix),
-            Span::from(year).fg(theme.text_muted),
-            Span::from(format!(" {} ", state.theme.icons().decorator)).fg(theme.text_muted),
-            Span::from(album_title).fg(theme.text_secondary),
+            Span::from(year).fg(muted),
+            Span::from(format!(" {} ", state.theme.icons().decorator)).fg(muted),
+            album_title.fg(theme.text_secondary),
         ]),
         AlbumSort::Year => Line::from_iter([
             Span::from(prefix),
             Span::from(year).fg(theme.text_secondary),
-            Span::from(format!(" {} ", state.theme.icons().decorator)).fg(theme.text_muted),
-            Span::from(album_title).fg(fade_color(theme.dark, theme.text_primary, 0.8)),
+            Span::from(format!(" {} ", state.theme.icons().decorator)).fg(muted),
+            album_title.fg(fade(theme.text_primary, 0.8)),
         ]),
         AlbumSort::Artist => Line::from_iter([
             Span::from(prefix),
-            Span::from(album_title).fg(theme.text_primary),
+            album_title.fg(theme.text_primary),
             Span::from(" ".repeat(gap)),
-            Span::from(year).fg(fade_color(theme.dark, theme.accent, 0.7)),
+            Span::from(year).fg(fade(theme.accent, 0.7)),
         ]),
     }
 }

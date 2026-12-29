@@ -6,7 +6,7 @@ use crate::{
     ui_state::{LayoutStyle, MatchSpans, Mode, Pane, UiState},
 };
 use ratatui::{
-    style::{Color, Stylize},
+    style::{Color, Modifier, Stylize},
     text::{Line, Span, Text},
     widgets::{Cell, Row},
 };
@@ -17,11 +17,13 @@ const SEARCH_DIM: f32 = 0.7;
 pub struct RowPalette {
     pub primary: Color,
     pub secondary: Color,
+    pub artist: Color,
     pub accent: Color,
     pub muted: Color,
     pub hit: Color,
     pub search_title: Color,
     pub search_meta: Color,
+    pub title_mod: Modifier,
 }
 
 impl RowPalette {
@@ -29,11 +31,13 @@ impl RowPalette {
         RowPalette {
             primary: t.text_primary,
             secondary: fade_color(t.dark, t.text_secondary, 0.8),
+            artist: t.text_quiet(),
             accent: fade_color(t.dark, t.accent, 0.8),
             muted: t.text_muted,
             hit: t.accent,
             search_title: fade_color(t.dark, t.text_primary, SEARCH_DIM),
             search_meta: fade_color(t.dark, t.text_secondary, SEARCH_DIM),
+            title_mod: Modifier::empty(),
         }
     }
 
@@ -42,6 +46,21 @@ impl RowPalette {
             primary: t.marked(),
             search_title: t.marked(),
             ..Self::base(t)
+        }
+    }
+
+    /// The row's own colors at full strength, with a bold title.
+    pub fn cursor(t: &DisplayTheme, primary: Color) -> Self {
+        RowPalette {
+            primary,
+            secondary: t.text_secondary,
+            artist: t.text_secondary,
+            accent: t.accent,
+            muted: t.text_muted_lit(),
+            hit: t.accent,
+            search_title: primary,
+            search_meta: t.text_secondary,
+            title_mod: Modifier::BOLD,
         }
     }
 }
@@ -92,12 +111,14 @@ impl CellFactory {
 
     pub fn trad_cell_main(song: &Arc<SimpleSong>, p: &RowPalette) -> Cell<'static> {
         let title_line = Line::from_iter([
-            Span::raw(song.get_title().to_string()).fg(p.primary).bold(),
+            Span::raw(song.get_title().to_string())
+                .fg(p.primary)
+                .add_modifier(p.title_mod),
             Span::raw(" "),
             Span::raw(song.filetype.as_str_label()).fg(p.muted),
         ]);
 
-        let artist_line = Line::from(Span::raw(song.get_artist().to_string()).fg(p.secondary));
+        let artist_line = Line::from(Span::raw(song.get_artist().to_string()).fg(p.artist));
 
         Cell::from(Text::from(vec![title_line, artist_line]))
     }
@@ -175,6 +196,12 @@ pub(crate) fn build_row(ctx: &RowCtx, song: &Arc<SimpleSong>, idx: usize) -> Row
     } else {
         &ctx.palette_base
     };
+    let cursor = matches!(ctx.state.get_pane(), Pane::TrackList)
+        && ctx.state.nav.table_pos.selected() == Some(idx);
+    let p = match cursor {
+        true => &RowPalette::cursor(ctx.theme, p.primary),
+        false => p,
+    };
     match (&ctx.mode, ctx.layout) {
         (Mode::Search | Mode::Power, _) => search(ctx, song, p),
         (Mode::Library | Mode::Queue, LayoutStyle::Traditional) => {
@@ -214,7 +241,9 @@ fn minimal_tracklist(
     )
     .fg(fade_color(ctx.theme.dark, p.accent, 0.7));
     let symbol = CellFactory::status_cell(ctx, s).fg(p.secondary);
-    let title = Cell::from(s.get_title().to_string()).fg(p.primary);
+    let title = Cell::from(s.get_title().to_string())
+        .fg(p.primary)
+        .add_modifier(p.title_mod);
     let duration = CellFactory::duration_cell(s, DurationStyle::Clean).fg(p.muted);
 
     Row::new([idx, title, symbol, duration])
@@ -225,7 +254,8 @@ fn search(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static> {
     let hits = |f: fn(&MatchSpans) -> &Vec<u32>| spans.map_or(&[][..], |m| f(m).as_slice());
 
     let symbol = CellFactory::status_cell(ctx, s);
-    let title_col = highlight_cell(s.get_title(), hits(|m| &m.title), p.search_title, p.hit);
+    let title_col = highlight_cell(s.get_title(), hits(|m| &m.title), p.search_title, p.hit)
+        .add_modifier(p.title_mod);
     let artist_col = highlight_cell(s.get_artist(), hits(|m| &m.artist), p.search_meta, p.hit);
     let album_col = highlight_cell(s.get_album(), hits(|m| &m.album), p.search_meta, p.hit);
     let dur_col = CellFactory::duration_cell(s, DurationStyle::Clean).fg(p.muted);
