@@ -14,7 +14,7 @@ use ratatui::{
     layout::{Constraint, Flex, HorizontalAlignment, Rect},
     style::{Style, Stylize},
     text::Line,
-    widgets::{Block, Padding, Row, Table},
+    widgets::{Block, Borders, Padding, Row, Table},
 };
 
 // max len of `XXm XXs` or `XXh XXm` format
@@ -29,9 +29,26 @@ pub(super) const TRAD_ROW_STRIDE: u16 = TRAD_ROW_HEIGHT + TRAD_ROW_MARGIN;
 const HEADER_HEIGHT: u16 = 3; // name, details, gap
 const HEADER_MIN_PANE: u16 = 20;
 
-pub(super) fn get_widths(state: &UiState) -> Vec<Constraint> {
+pub(super) fn search_columns(width: u16) -> [u16; 2] {
+    let room = width.saturating_sub(DURATION_SPACING + COLUMN_SPACING * 2);
+    let title = room * 58 / 100;
+    [title, room - title]
+}
+
+pub(super) fn get_widths(state: &UiState, width: u16) -> Vec<Constraint> {
     match state.get_mode() {
-        Mode::Power | Mode::Search => match state.layout {
+        Mode::Search => match state.layout {
+            LayoutStyle::Traditional => {
+                vec![Constraint::Fill(1), Constraint::Length(DURATION_SPACING)]
+            }
+            LayoutStyle::Minimal => {
+                let [title, artist] = search_columns(width);
+                [title, artist, DURATION_SPACING]
+                    .map(Constraint::Length)
+                    .to_vec()
+            }
+        },
+        Mode::Power => match state.layout {
             LayoutStyle::Traditional => vec![
                 Constraint::Ratio(3, 9),
                 Constraint::Ratio(2, 9),
@@ -81,6 +98,9 @@ pub(super) fn get_widths(state: &UiState) -> Vec<Constraint> {
 
 pub fn get_keymaps(mode: &Mode, decorator: &str) -> String {
     match mode {
+        Mode::Search => {
+            format!(" [q]ueue {decorator} [a]dd to playlist {decorator} [/] edit search ")
+        }
         Mode::Library | Mode::Queue => {
             format!(" [q]ueue {decorator} [a]dd to playlist {decorator} [x] remove ")
         }
@@ -93,8 +113,9 @@ pub fn create_standard_table<'a>(
     state: &UiState,
     theme: &DisplayTheme,
     block: Block<'a>,
+    width: u16,
 ) -> Table<'a> {
-    let widths = get_widths(state);
+    let widths = get_widths(state, width);
     let highlight_style = match state.get_pane() {
         Pane::TrackList if cursor_on_marked(state) => Style::new().bg(theme.cursor_on_marked_bg()),
         Pane::TrackList => Style::new().bg(theme.cursor_bg()),
@@ -120,6 +141,11 @@ pub(super) fn create_table_block(
     let title = get_title(state, theme, area).centered();
     let keymaps = match pane {
         Pane::TrackList => get_keymaps(mode, decorator),
+        Pane::Search => match (state.search.is_ready(), state.get_legal_songs().is_empty()) {
+            (false, _) => " esc  close ".to_string(),
+            (true, true) => String::default(),
+            (true, false) => format!(" enter  browse results {decorator} esc  close "),
+        },
         _ => String::default(),
     }
     .fg(theme.text_muted)
@@ -132,11 +158,19 @@ pub(super) fn create_table_block(
             .into(),
     };
 
+    let border = match pane {
+        Pane::Search => state.theme.get_display_theme(false).border,
+        _ => theme.border,
+    };
+
     match state.layout {
         LayoutStyle::Traditional => Block::bordered()
-            .borders(theme.border_display)
+            .borders(match mode {
+                Mode::Search => theme.border_display - Borders::TOP,
+                _ => theme.border_display,
+            })
             .border_type(theme.border_type)
-            .border_style(theme.border)
+            .border_style(border)
             .title_top(title)
             .title_bottom(keymaps)
             .title_bottom(ms_count.left_aligned())
@@ -146,7 +180,7 @@ pub(super) fn create_table_block(
         LayoutStyle::Minimal => Block::bordered()
             .borders(theme.border_display)
             .border_type(theme.border_type)
-            .border_style(theme.border)
+            .border_style(border)
             .padding(get_padding(state, theme, area))
             .bg(theme.bg_global),
     }
@@ -206,16 +240,11 @@ pub(super) fn title_lines(state: &UiState, theme: &DisplayTheme, width: u16) -> 
 
 /// What goes on the pane's top edge.
 fn get_title(state: &UiState, theme: &DisplayTheme, area: Rect) -> Line<'static> {
-    if state.layout == LayoutStyle::Minimal || has_header(state, area) {
+    if state.layout == LayoutStyle::Minimal
+        || *state.get_mode() == Mode::Search
+        || has_header(state, area)
+    {
         return Line::default();
-    }
-
-    if *state.get_mode() == Mode::Search {
-        let count = match state.get_legal_songs().len() {
-            1 => "[1 Song] ".to_string(),
-            n => format!("[{n} Songs] "),
-        };
-        return Line::from_iter([" Total: ".fg(theme.accent), count.fg(theme.text_muted)]);
     }
 
     // Half each for the name and details, less the corners, spaces and dot.
@@ -253,6 +282,10 @@ pub(super) fn scroll_offset(
 
 fn get_padding(state: &UiState, theme: &DisplayTheme, area: Rect) -> Padding {
     match state.layout {
+        LayoutStyle::Traditional if *state.get_mode() == Mode::Search => {
+            let border = theme.has_borders() as u16;
+            Padding::new(4 - border, 3 - border, 0, 1)
+        }
         LayoutStyle::Traditional => {
             let lead = match has_header(state, area) {
                 true => 1 + HEADER_HEIGHT,

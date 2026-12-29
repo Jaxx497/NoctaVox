@@ -169,6 +169,7 @@ impl Database {
                     disc_no: row.get("disc_no")?,
                     duration,
                     filetype: row.get("format")?,
+                    search_text: Default::default(),
                 };
 
                 Ok((hash, Arc::new(song)))

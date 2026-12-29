@@ -20,7 +20,7 @@ pub use player_snapshot::PlayerSnapshot;
 pub use playlist::PlaylistAction;
 pub use popup::PopupType;
 use ratatui_textarea::WrapMode;
-pub use search_state::{MatchField, MatchSpans};
+pub use search_state::MatchSpans;
 pub use settings::SettingsMode;
 pub use sidebar::Sidebar;
 pub use stats::LibraryStats;

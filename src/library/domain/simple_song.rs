@@ -3,7 +3,7 @@ use crate::{Database, DurationStyle, get_readable_duration};
 use anyhow::Result;
 use std::{
     sync::{
-        Arc,
+        Arc, OnceLock,
         atomic::{AtomicU64, Ordering},
     },
     time::Duration,
@@ -20,6 +20,7 @@ pub struct SimpleSong {
     pub(crate) disc_no: Option<u32>,
     pub(crate) duration: AtomicU64,
     pub(crate) filetype: FileType,
+    pub(crate) search_text: OnceLock<[String; 3]>,
 }
 
 /// DATABASE RELATED METHODS

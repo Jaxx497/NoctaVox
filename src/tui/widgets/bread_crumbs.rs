@@ -38,7 +38,9 @@ impl StatefulWidget for BreadCrumbs {
     type State = UiState;
 
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
-        if area.is_empty() || !matches!(state.get_mode(), Mode::Queue | Mode::Library) {
+        if area.is_empty()
+            || !matches!(state.get_mode(), Mode::Queue | Mode::Library | Mode::Search)
+        {
             return;
         }
 
@@ -112,6 +114,17 @@ fn header(state: &UiState) -> Header {
                 Root::Library => state.nav.get_album_sort().to_string(),
                 Root::Playlist => String::new(),
             },
+            title: None,
+        };
+    }
+
+    if *state.get_mode() == Mode::Search {
+        return Header {
+            trail: vec![
+                muted("Library"),
+                Span::from("Search").fg(theme.text_muted_lit()),
+            ],
+            right: String::new(),
             title: None,
         };
     }

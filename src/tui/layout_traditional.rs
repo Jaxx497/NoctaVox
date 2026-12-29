@@ -31,7 +31,7 @@ impl LayoutTraditional {
         };
 
         let search_height = match state.get_mode() == Mode::Search {
-            true => 5,
+            true => 3,
             false => 0,
         };
 

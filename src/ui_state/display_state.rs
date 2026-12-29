@@ -112,7 +112,9 @@ impl UiState {
             }
             Mode::Search => {
                 self.nav.table_sort = TableSort::Title;
-                self.search.input.clear();
+                if self.nav.mode != Mode::Search {
+                    self.search.input.clear();
+                }
                 self.nav.mode = Mode::Search;
                 self.nav.pane = Pane::Search;
                 self.set_legal_songs();
@@ -339,12 +341,9 @@ impl UiState {
                 }
             }
 
-            Mode::Search => match self.search.len() > 1 {
+            Mode::Search => match self.search.is_ready() {
                 true => self.filter_songs_by_search(),
-                false => {
-                    self.legal_songs =
-                        self.shuffle_songs[0..50.min(self.shuffle_songs.len())].to_vec()
-                }
+                false => self.legal_songs.clear(),
             },
             _ => (),
         }

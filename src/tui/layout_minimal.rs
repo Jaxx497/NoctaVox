@@ -12,10 +12,12 @@ pub struct LayoutMinimal {
     pub widget: Rect,
 }
 
-const MIN_WINDOW_WIDTH: u16 = 50;
+const MIN_WINDOW_WIDTH: u16 = 64;
+const MAX_WINDOW_WIDTH: u16 = 100;
 const WIDGET_PERCENTAGE: f32 = 0.10;
 const WIDGET_MIN_HEIGHT: u16 = 3;
 const ROOMY: u16 = 28;
+const SEARCH_ROOMY: u16 = 20;
 
 impl LayoutMinimal {
     pub fn new(area: Rect, state: &mut UiState) -> Self {
@@ -25,8 +27,8 @@ impl LayoutMinimal {
         let searching = matches!(state.get_mode(), Mode::Search);
         let search_height = match (searching, state.borders_enabled()) {
             (false, _) => 0,
-            (true, true) => 5,
-            (true, false) => 3,
+            (true, true) => 1,
+            (true, false) => 2,
         };
 
         let widget_h = match is_progress_display {
@@ -40,13 +42,19 @@ impl LayoutMinimal {
         };
 
         let main_area = {
-            let max_width = area.width.saturating_sub(4).max(MIN_WINDOW_WIDTH);
-            let width = (area.width / 2).clamp(MIN_WINDOW_WIDTH, max_width);
+            let width = (area.width / 3 * 2)
+                .clamp(MIN_WINDOW_WIDTH, MAX_WINDOW_WIDTH)
+                .max(area.width / 2)
+                .min(area.width.saturating_sub(4));
             area.centered_horizontally(Constraint::Length(width))
         };
 
         let item_count = match (state.get_pane(), &state.popup.cached) {
             (Pane::SideBar, _) | (Pane::Popup, Pane::SideBar) => state.sidebar_line_count(),
+            _ if searching => match state.get_legal_songs().len() {
+                0 => area.height as usize,
+                n => n + 1, // the open row's album
+            },
             _ => state.get_legal_songs().len(),
         };
 
@@ -69,7 +77,7 @@ impl LayoutMinimal {
         let wanted = (item_count + 2).min(u16::MAX as usize / 2) as u16 + search_height;
         let full = BreadCrumbs::height(state);
         let bc = match searching {
-            true => 0,
+            true => 1 + (area.height >= SEARCH_ROOMY) as u16,
             false if area.height >= ROOMY || full + wanted <= room => full,
             false => 1,
         };

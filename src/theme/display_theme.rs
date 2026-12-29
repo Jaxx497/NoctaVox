@@ -50,6 +50,10 @@ impl DisplayTheme {
         interpolate_color(self.bg, self.text_primary, 0.65)
     }
 
+    pub fn text_faded(&self) -> Color {
+        interpolate_color(self.bg, self.text_primary, 0.72)
+    }
+
     pub fn marked(&self) -> Color {
         match self.accent {
             Color::Reset => self.text_selected,
@@ -70,6 +74,10 @@ impl DisplayTheme {
 
     pub fn cursor_bg(&self) -> Color {
         interpolate_color(self.bg, self.accent, 0.22)
+    }
+
+    pub fn cursor_preview_bg(&self) -> Color {
+        interpolate_color(self.bg, self.accent, 0.10)
     }
 
     pub fn cursor_on_marked_bg(&self) -> Color {

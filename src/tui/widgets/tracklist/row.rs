@@ -2,15 +2,16 @@ use crate::{
     DurationStyle, SimpleSong,
     library::{Album, SongInfo},
     theme::{DisplayTheme, ThemeIcons, fade_color},
-    tui::widgets::tracklist::{TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN},
+    tui::widgets::tracklist::{DURATION_SPACING, TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN, search_columns},
     ui_state::{LayoutStyle, MatchSpans, Mode, Pane, UiState},
 };
 use ratatui::{
-    style::{Color, Modifier, Stylize},
+    style::{Color, Modifier, Style, Stylize},
     text::{Line, Span, Text},
     widgets::{Cell, Row},
 };
 use std::sync::Arc;
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 const SEARCH_DIM: f32 = 0.7;
 
@@ -74,10 +75,11 @@ pub struct RowCtx<'a> {
     pub icons: &'a ThemeIcons,
     pub palette_base: RowPalette,
     pub palette_selected: RowPalette,
+    pub width: u16,
 }
 
 impl<'a> RowCtx<'a> {
-    pub fn new(state: &'a UiState) -> Self {
+    pub fn new(state: &'a UiState, width: u16) -> Self {
         let mode = state.get_mode().clone();
         let focus = matches!(state.get_pane(), Pane::TrackList | Pane::Search);
         let theme = state.theme.get_display_theme(focus);
@@ -91,6 +93,7 @@ impl<'a> RowCtx<'a> {
             icons: state.theme.icons(),
             palette_base: RowPalette::base(theme),
             palette_selected: RowPalette::marked(theme),
+            width,
         }
     }
 }
@@ -196,14 +199,16 @@ pub(crate) fn build_row(ctx: &RowCtx, song: &Arc<SimpleSong>, idx: usize) -> Row
     } else {
         &ctx.palette_base
     };
-    let cursor = matches!(ctx.state.get_pane(), Pane::TrackList)
-        && ctx.state.nav.table_pos.selected() == Some(idx);
+    let selected = ctx.state.nav.table_pos.selected() == Some(idx);
+    let cursor = selected && matches!(ctx.state.get_pane(), Pane::TrackList);
     let p = match cursor {
         true => &RowPalette::cursor(ctx.theme, p.primary),
         false => p,
     };
     match (&ctx.mode, ctx.layout) {
-        (Mode::Search | Mode::Power, _) => search(ctx, song, p),
+        (Mode::Search, LayoutStyle::Traditional) => trad_result(ctx, song, p),
+        (Mode::Search, LayoutStyle::Minimal) => minimal_result(ctx, song, p, selected, cursor),
+        (Mode::Power, _) => power(ctx, song, p),
         (Mode::Library | Mode::Queue, LayoutStyle::Traditional) => {
             standard_tracklist(ctx, song, idx, p)
         }
@@ -249,50 +254,140 @@ fn minimal_tracklist(
     Row::new([idx, title, symbol, duration])
 }
 
-fn search(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static> {
-    let spans = ctx.state.get_match_spans(s.id);
-    let hits = |f: fn(&MatchSpans) -> &Vec<u32>| spans.map_or(&[][..], |m| f(m).as_slice());
-
-    let symbol = CellFactory::status_cell(ctx, s);
-    let title_col = highlight_cell(s.get_title(), hits(|m| &m.title), p.search_title, p.hit)
+fn power(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static> {
+    let title_col = Cell::from(s.get_title().to_string())
+        .fg(p.search_title)
         .add_modifier(p.title_mod);
-    let artist_col = highlight_cell(s.get_artist(), hits(|m| &m.artist), p.search_meta, p.hit);
-    let album_col = highlight_cell(s.get_album(), hits(|m| &m.album), p.search_meta, p.hit);
-    let dur_col = CellFactory::duration_cell(s, DurationStyle::Clean).fg(p.muted);
+    let artist_col = Cell::from(s.get_artist().to_string()).fg(p.search_meta);
+    let album_col = Cell::from(s.get_album().to_string()).fg(p.search_meta);
 
     match ctx.layout {
-        LayoutStyle::Traditional => Row::new([title_col, artist_col, album_col, symbol, dur_col]),
+        LayoutStyle::Traditional => {
+            let symbol = CellFactory::status_cell(ctx, s);
+            let dur_col = CellFactory::duration_cell(s, DurationStyle::Clean).fg(p.muted);
+            Row::new([title_col, artist_col, album_col, symbol, dur_col])
+        }
         LayoutStyle::Minimal => Row::new([title_col, artist_col, album_col]),
     }
 }
 
-fn highlight_cell(text: &str, hits: &[u32], base: Color, hit: Color) -> Cell<'static> {
-    if hits.is_empty() {
-        return Cell::from(text.to_string()).fg(base);
+fn trad_result(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static> {
+    let hits = Hits::new(ctx, s, p);
+    let room = ctx.width.saturating_sub(DURATION_SPACING + 2) as usize;
+
+    let (artist, album) = (s.get_artist(), s.get_album());
+    let mut details = Vec::new();
+    if album.is_empty() {
+        details.extend(hits.spans(artist, |m| &m.artist, p.artist, room));
+    } else {
+        let artist_room = room.saturating_sub(album.width() + 3).max(room / 2);
+        let album_room = room.saturating_sub(artist.width().min(artist_room) + 3);
+        details.extend(hits.spans(artist, |m| &m.artist, p.artist, artist_room));
+        details.push(" · ".fg(ctx.theme.text_muted));
+        details.extend(hits.spans(album, |m| &m.album, ctx.theme.text_muted_lit(), album_room));
     }
 
-    let mut spans = Vec::new();
-    let mut run = String::new();
-    let mut run_is_hit = false;
+    let title = Line::from(hits.spans(s.get_title(), |m| &m.title, p.primary, room))
+        .add_modifier(p.title_mod);
+    let main = Cell::from(Text::from(vec![title, Line::from(details)]));
+    let right = CellFactory::trad_cell_duration(ctx, s, DurationStyle::Clean, p);
 
-    for (i, c) in text.chars().enumerate() {
-        let is_hit = hits.binary_search(&(i as u32)).is_ok();
-
-        if is_hit != run_is_hit && !run.is_empty() {
-            spans.push(run_span(std::mem::take(&mut run), run_is_hit, base, hit));
-        }
-
-        run_is_hit = is_hit;
-        run.push(c);
-    }
-    spans.push(run_span(run, run_is_hit, base, hit));
-
-    Cell::from(Line::from(spans))
+    Row::new([main, right])
+        .height(TRAD_ROW_HEIGHT)
+        .bottom_margin(TRAD_ROW_MARGIN)
 }
 
-fn run_span(text: String, is_hit: bool, base: Color, hit: Color) -> Span<'static> {
-    match is_hit {
-        true => Span::raw(text).fg(hit).bold(),
-        false => Span::raw(text).fg(base),
+fn minimal_result(
+    ctx: &RowCtx,
+    s: &Arc<SimpleSong>,
+    p: &RowPalette,
+    selected: bool,
+    cursor: bool,
+) -> Row<'static> {
+    let hits = Hits::new(ctx, s, p);
+    let [title_room, artist_room] = search_columns(ctx.width).map(usize::from);
+    let grey = ctx.theme.text_muted_lit();
+    let artist = if cursor { p.artist } else { grey };
+
+    let mut title = vec![
+        Line::from(hits.spans(s.get_title(), |m| &m.title, p.primary, title_room))
+            .add_modifier(p.title_mod),
+    ];
+    if selected {
+        let mut album = vec![Span::raw("  ")];
+        let room = title_room.saturating_sub(2);
+        album.extend(hits.spans(s.get_album(), |m| &m.album, grey, room));
+        title.push(Line::from(album));
+    }
+
+    Row::new([
+        Cell::from(Text::from(title)),
+        Cell::from(Line::from(hits.spans(
+            s.get_artist(),
+            |m| &m.artist,
+            artist,
+            artist_room,
+        ))),
+        CellFactory::duration_cell(s, DurationStyle::Clean).fg(p.muted),
+    ])
+    .height(1 + selected as u16)
+}
+
+/// Accents are too weak to mark matches on light themes, so the rest fades instead.
+struct Hits<'a> {
+    matches: Option<&'a MatchSpans>,
+    color: Color,
+    rest: Option<Color>,
+    bold: bool,
+}
+
+impl<'a> Hits<'a> {
+    fn new(ctx: &'a RowCtx, s: &SimpleSong, p: &RowPalette) -> Self {
+        let (color, rest) = match ctx.theme.dark {
+            true => (p.hit, None),
+            false => (p.primary, Some(ctx.theme.text_faded())),
+        };
+        Hits {
+            matches: ctx.state.get_match_spans(s.id),
+            color,
+            rest,
+            // A blank accent or background can't be told apart by color.
+            bold: !matches!(rest.unwrap_or(color), Color::Rgb(..)),
+        }
+    }
+
+    fn spans(
+        &self,
+        text: &str,
+        field: fn(&MatchSpans) -> &Vec<u32>,
+        base: Color,
+        room: usize,
+    ) -> Vec<Span<'static>> {
+        let hits = self.matches.map_or(&[][..], |m| field(m).as_slice());
+        let base = self.rest.unwrap_or(base);
+        let cut = text.width() > room;
+        let room = if cut { room.saturating_sub(1) } else { room };
+
+        let mut used = 0;
+        let mut spans: Vec<Span> = Vec::new();
+        for (i, c) in text.chars().enumerate() {
+            used += c.width().unwrap_or(0);
+            if used > room {
+                break;
+            }
+            let style = match hits.binary_search(&(i as u32)) {
+                Ok(_) if self.bold => Style::new().fg(self.color).bold(),
+                Ok(_) => Style::new().fg(self.color),
+                Err(_) => Style::new().fg(base),
+            };
+            match spans.last_mut() {
+                Some(span) if span.style == style => span.content.to_mut().push(c),
+                _ => spans.push(Span::styled(c.to_string(), style)),
+            }
+        }
+        if cut {
+            spans.push("…".fg(base));
+        }
+        spans
     }
 }

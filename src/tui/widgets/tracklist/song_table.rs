@@ -1,5 +1,5 @@
 use crate::{
-    theme::{Bar, fade_edges, paint_cursor, paint_rail},
+    theme::{Bar, DisplayTheme, fade_edges, paint_cursor, paint_rail},
     tui::widgets::tracklist::{
         TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, create_empty_block, create_standard_table,
         create_table_block, has_header,
@@ -9,7 +9,10 @@ use crate::{
     ui_state::{LayoutStyle, Mode, Pane, UiState},
 };
 use ratatui::{
-    layout::{Margin, Rect},
+    buffer::Buffer,
+    layout::{Constraint, Margin, Rect},
+    style::Stylize,
+    text::{Line, Text},
     widgets::{Row, StatefulWidget, TableState, Widget},
 };
 
@@ -29,20 +32,30 @@ impl StatefulWidget for SongTable {
             return Widget::render(create_empty_block(theme, ""), area, buf);
         }
 
-        let ctx = RowCtx::new(state);
+        let block = create_table_block(state, theme, area);
+        let rows_area = block.inner(area);
+        let searching = *state.get_mode() == Mode::Search;
+        if songs.is_empty() && searching {
+            block.render(area, buf);
+            return empty_search(rows_area, buf, state, theme);
+        }
+
+        let ctx = RowCtx::new(state, rows_area.width);
 
         let total = songs.len();
-        let tracklist = matches!(&ctx.mode, Mode::Library | Mode::Queue);
+        let tracklist = !matches!(&ctx.mode, Mode::Power);
         let trad_rows = tracklist && matches!(ctx.layout, LayoutStyle::Traditional);
+        let open = (searching && !trad_rows) as u16;
         let (row_height, bar_height) = match trad_rows {
             true => (TRAD_ROW_STRIDE, TRAD_ROW_HEIGHT),
             false => (1, 1),
         };
 
-        let block = create_table_block(state, theme, area);
-        let rows_area = block.inner(area);
-
-        let capacity = rows_area.height.max(1).div_ceil(row_height) as usize;
+        let capacity = rows_area
+            .height
+            .saturating_sub(open)
+            .max(1)
+            .div_ceil(row_height) as usize;
         let sel = state.nav.table_pos.selected().unwrap_or(0);
         let offset = scroll_offset(total, capacity, sel, state.nav.table_pos.offset());
         let end = (offset + capacity).min(total);
@@ -62,7 +75,7 @@ impl StatefulWidget for SongTable {
             (room, title_lines(state, theme, room.width))
         });
 
-        let table = create_standard_table(rows, state, theme, block);
+        let table = create_standard_table(rows, state, theme, block, rows_area.width);
         state.nav.table_pos.select(Some(sel));
         *state.nav.table_pos.offset_mut() = offset;
         let mut local = TableState::default().with_selected(Some(sel.saturating_sub(offset)));
@@ -86,8 +99,9 @@ impl StatefulWidget for SongTable {
         };
         let bar = area.inner(Margin::new(gap, 0));
 
-        if tracklist && !theme.has_borders() && (minimal || on_list) {
-            let ink = (end - offset) as u16 * row_height - (row_height - bar_height);
+        let typing = matches!(state.get_pane(), Pane::Search);
+        if tracklist && !theme.has_borders() && (minimal || on_list) && !typing {
+            let ink = (end - offset) as u16 * row_height - (row_height - bar_height) + open;
             let rail = Rect {
                 x: bar.x,
                 width: 1,
@@ -102,25 +116,30 @@ impl StatefulWidget for SongTable {
             if !(offset..end).contains(&i) || (on_list && i == sel) {
                 continue; // off screen, or the cursor's own row
             }
-            let y = rows_area.y + (i - offset) as u16 * row_height;
+            let below_open = if i > sel { open } else { 0 };
+            let y = rows_area.y + (i - offset) as u16 * row_height + below_open;
             let height = bar_height.min(rows_area.bottom().saturating_sub(y));
             Bar::SELECTION.paint(buf, Rect { y, height, ..bar }, theme.marked_bg(), bg, None);
         }
 
-        if tracklist && on_list {
+        if tracklist && (on_list || typing) {
             let above = sel.saturating_sub(offset) as u16;
             let top = rows_area.y + above * row_height;
-            let height = (top + bar_height)
+            let height = (top + bar_height + open)
                 .min(rows_area.bottom())
                 .saturating_sub(top);
+            let bar = Rect {
+                y: top,
+                height,
+                ..bar
+            };
+            if typing {
+                return Bar::SELECTION.paint(buf, bar, theme.cursor_preview_bg(), bg, None);
+            }
 
             paint_cursor(
                 buf,
-                Rect {
-                    y: top,
-                    height,
-                    ..bar
-                },
+                bar,
                 match cursor_on_marked(state) {
                     true => theme.cursor_on_marked_bg(),
                     false => theme.cursor_bg(),
@@ -131,6 +150,22 @@ impl StatefulWidget for SongTable {
             );
         }
     }
+}
+
+fn empty_search(area: Rect, buf: &mut Buffer, state: &UiState, theme: &DisplayTheme) {
+    let (title, hint) = match state.search.is_ready() {
+        true => (
+            format!("No songs match “{}”", state.search.get()),
+            "esc  close",
+        ),
+        false => ("Search your library".to_string(), "title, artist or album"),
+    };
+    let message = Text::from(vec![
+        Line::from(title).fg(theme.text_primary),
+        Line::from(hint).fg(theme.text_muted_lit()),
+    ]);
+    let area = area.centered_vertically(Constraint::Length(2));
+    message.centered().render(area, buf);
 }
 
 pub(super) fn cursor_on_marked(state: &UiState) -> bool {
