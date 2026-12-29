@@ -1,0 +1,40 @@
+[colors]
+surface_global      = "#f0f0f0"
+surface_active      = "#f0f0f0"
+surface_inactive    = "#f0f0f0"
+surface_error       = "#db2d20"
+
+text_primary        = "#050200"
+text_secondary      = "#050200"
+text_secondary_in   = "#050200"
+text_selection      = "#f0f0f0"
+text_muted          = "#6a737d"
+
+border_active       = "#050200"
+border_inactive     = "#050200"
+
+accent              = "#050200"
+accent_inactive     = "#050200"
+
+[progress]
+color               = "#050200"
+speed               = 6
+style               = "block8"
+
+[progress.bar]
+symbol_played       = "▰"
+symbol_unplayed     = "▱"
+
+[progress.waveform]
+speed               = 4
+
+[progress.spectrum]
+mirror              = true
+decay               = 0.86
+
+[meta]
+name                = "Mono (light)"
+dark                = false
+
+[icons]
+decorator           = ""

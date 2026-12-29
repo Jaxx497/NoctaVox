@@ -46,7 +46,7 @@ application is running.
 
 | Key | Action |
 |---|---|
-| Ctrl+C | Open the theme menu |
+| Shift + C | Open the theme menu |
 | F6 | Reload themes from disk |
 | Shift + < / > | Cycle through loaded themes |
 

@@ -17,15 +17,19 @@ accent              = "#00ff41"
 accent_inactive     = "#00a329"
 
 [progress]
-color               =  ["#ffffff", "#00ff41"]
-
-[progress.waveform]
-color_unplayed      = "still"
+color               = ["#ffffff", "#00ff41"]
+style               = "blocky"
 
 [progress.bar]
 color               = "#00ff41"
 symbol_played       = "▰"
 symbol_unplayed     = "▱"
 
+[progress.waveform]
+color_unplayed      = "still"
+
+[progress.spectrum]
+mirror              = true
+
 [icons]
-decorator = ""
+decorator           = ""

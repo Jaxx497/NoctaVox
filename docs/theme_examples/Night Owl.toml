@@ -1,0 +1,27 @@
+# Night Owl for Noctavox
+# Colors from https://github.com/sdras/night-owl-vscode-theme
+
+[colors]
+surface_global      = "#010e1a"
+surface_active      = "#011627"
+surface_inactive    = "#010e1a"
+surface_error       = "#ef5350"
+
+text_primary        = "#d6deeb"
+text_secondary      = "#7fdbca"
+text_secondary_in   = "#44817e"
+text_selection      = "#011627"
+text_muted          = "#5f7e97"
+
+border_active       = "#82aaff"
+border_inactive     = "#1d3b53"
+
+accent              = "#c792ea"
+accent_inactive     = "#655284"
+
+[progress]
+color               = ["#7fdbca", "#82aaff", "#c792ea"]
+
+[meta]
+name                = "Night Owl"
+dark                = true

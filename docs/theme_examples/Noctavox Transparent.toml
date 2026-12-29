@@ -16,15 +16,12 @@ border_inactive     = "#343438"
 accent              = ""
 accent_inactive     = ""
 
-[progress]
-color               = [ "#ff4646", 
-                        "#FFFFFF",
-                        "#444446" ]
-unplayed            = "dimmed"
-speed               = 2
-
 [borders]
 style               = "rounded"
 
+[progress]
+color               = ["#ff4646", "#FFFFFF", "#444446"]
+speed               = 2
+
 [icons]
-decorator = ""
+decorator           = ""

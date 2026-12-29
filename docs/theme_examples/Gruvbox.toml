@@ -27,12 +27,15 @@ symbol_played       = "▰"
 symbol_unplayed     = "▱"
 speed               = 0
 
+[progress.waveform]
+speed               = -4
+
 [progress.spectrum]
 mirror              = true
 decay               = 0.83
 
-[progress.waveform]
-speed               = -4
-
 [icons]
-decorator = "󰯆"
+decorator           = "󰯆"
+
+expanded            = "+"
+collapsed           = "-"

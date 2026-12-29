@@ -1,0 +1,27 @@
+# GitHub Dark for Noctavox
+# Colors from https://github.com/primer/github-vscode-theme
+
+[colors]
+surface_global      = "#010409"
+surface_active      = "#0d1117"
+surface_inactive    = "#010409"
+surface_error       = "#f85149"
+
+text_primary        = "#e6edf3"
+text_secondary      = "#79c0ff"
+text_secondary_in   = "#406b91"
+text_selection      = "#0d1117"
+text_muted          = "#848d97"
+
+border_active       = "#2f81f7"
+border_inactive     = "#30363d"
+
+accent              = "#3fb950"
+accent_inactive     = "#1c5e32"
+
+[progress]
+color               = ["#3fb950", "#58a6ff", "#bc8cff"]
+
+[meta]
+name                = "GitHub Dark"
+dark                = true

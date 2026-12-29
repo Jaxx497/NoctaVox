@@ -1,0 +1,27 @@
+# Cyberdream for Noctavox
+# Colors from https://github.com/scottmckendry/cyberdream.nvim
+
+[colors]
+surface_global      = "#101214"
+surface_active      = "#16181a"
+surface_inactive    = "#101214"
+surface_error       = "#ff6e5e"
+
+text_primary        = "#ffffff"
+text_secondary      = "#5ea1ff"
+text_secondary_in   = "#3e6397"
+text_selection      = "#16181a"
+text_muted          = "#7b8496"
+
+border_active       = "#5ef1ff"
+border_inactive     = "#3c4048"
+
+accent              = "#5ef1ff"
+accent_inactive     = "#3e838b"
+
+[progress]
+color               = ["#5ef1ff", "#5ea1ff", "#ff5ef1"]
+
+[meta]
+name                = "Cyberdream"
+dark                = true

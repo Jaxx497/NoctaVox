@@ -1,0 +1,27 @@
+# Oxocarbon for Noctavox
+# Colors from https://github.com/nyoom-engineering/oxocarbon.nvim
+
+[colors]
+surface_global      = "#131313"
+surface_active      = "#161616"
+surface_inactive    = "#131313"
+surface_error       = "#ee5396"
+
+text_primary        = "#f2f4f8"
+text_secondary      = "#3ddbd9"
+text_secondary_in   = "#358382"
+text_selection      = "#161616"
+text_muted          = "#7b7f86"
+
+border_active       = "#78a9ff"
+border_inactive     = "#393939"
+
+accent              = "#ff7eb6"
+accent_inactive     = "#8b4c66"
+
+[progress]
+color               = ["#33b1ff", "#be95ff", "#ff7eb6"]
+
+[meta]
+name                = "Oxocarbon"
+dark                = true

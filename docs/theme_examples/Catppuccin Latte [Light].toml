@@ -1,35 +1,27 @@
+# Catppuccin Latte for Noctavox
+# Colors from https://github.com/catppuccin/palette
+
 [colors]
 surface_global      = "#e6e9ef"
-surface_active      = "#e6e9ef"
-surface_inactive    = "#dce0e8"
+surface_active      = "#eff1f5"
+surface_inactive    = "#e6e9ef"
 surface_error       = "#d20f39"
 
 text_primary        = "#4c4f69"
-text_secondary      = "#ea76cb"
-text_secondary_in   = "#a85393"
-text_selection      = "#e6e9ef"
-text_muted          = "#9ca0b0"
+text_secondary      = "#1e66f5"
+text_secondary_in   = "#719ff7"
+text_selection      = "#eff1f5"
+text_muted          = "#7c7f93"
 
 border_active       = "#8839ef"
 border_inactive     = "#bcc0cc"
 
 accent              = "#8839ef"
-accent_inactive     = "#b89cdb"
-
-[borders]
-style               = "thick"
+accent_inactive     = "#af92f4"
 
 [progress]
-color               = ["#ea76cb", "#8839ef", "#1e66f5"]
-speed               = 4
-
-[progress.bar]
-color               = "#8839ef"
-symbol_played       = "━"
-symbol_unplayed     = "─"
+color               = ["#1e66f5", "#8839ef", "#ea76cb"]
 
 [meta]
-dark = false
-
-[icons]
-decorator = "✿ "
+name                = "Catppuccin Latte"
+dark                = false

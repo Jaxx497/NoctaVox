@@ -5,19 +5,22 @@ surface_inactive    = "#e6d9dc"
 surface_error       = "#d14d4d"
 
 text_primary        = "#4a2f33"
-text_secondary      = "#d45a8a"  
+text_secondary      = "#d45a8a"
 text_secondary_in   = "#e989a9"
 text_selection      = "#ede6e8"
-text_muted          = "#B3B3B6"
+text_muted          = "#8f6f7a"
 
-border_active       = "#d45a8a" 
-border_inactive     = "#e8cbd4" 
+border_active       = "#d45a8a"
+border_inactive     = "#e8cbd4"
 
-accent              = "#d45a8a" 
-accent_inactive     = "#e989a9" 
+accent              = "#d45a8a"
+accent_inactive     = "#e989a9"
+
+[borders]
+style               = "thick"
 
 [progress]
-elapsed              = ["#d45a8a", "#e989a9"]
+color               = ["#d45a8a", "#e989a9"]
 
 [progress.bar]
 symbol_played       = ""
@@ -26,11 +29,8 @@ symbol_unplayed     = ""
 [progress.spectrum]
 mirror              = true
 
-[borders]
-style               = "thick"
-
 [meta]
-dark = false
+dark                = false
 
 [icons]
-decorator = "󱁂"
+decorator           = "󱁂"

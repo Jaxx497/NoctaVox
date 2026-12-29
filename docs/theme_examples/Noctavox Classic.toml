@@ -20,8 +20,7 @@ accent_inactive     = "#82823C"
 style               = "rounded"
 
 [progress]
-color             = [ "#ff4646", "#fcfcfc", "#444446"]
-unplayed            = "dimmed"
+color               = ["#ff4646", "#fcfcfc", "#444446"]
 
 [icons]
-decorator = "☆"
+decorator           = ""

@@ -8,7 +8,7 @@ text_primary        = "#eee8d5"
 text_secondary      = "#b58900"
 text_secondary_in   = "#7a5d00"
 text_selection      = "#002b36"
-text_muted          = "#586e75"
+text_muted          = "#839496"
 
 border_active       = "#268bd2"
 border_inactive     = "#0a3b48"
@@ -29,4 +29,4 @@ symbol_played       = "━"
 symbol_unplayed     = "─"
 
 [icons]
-decorator = "☀"
+decorator           = "☀"

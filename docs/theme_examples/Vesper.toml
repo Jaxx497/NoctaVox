@@ -1,0 +1,27 @@
+# Vesper for Noctavox
+# Colors from https://github.com/raunofreiberg/vesper
+
+[colors]
+surface_global      = "#0b0b0b"
+surface_active      = "#101010"
+surface_inactive    = "#0b0b0b"
+surface_error       = "#ff8080"
+
+text_primary        = "#ffffff"
+text_secondary      = "#a0a0a0"
+text_secondary_in   = "#5e5e5e"
+text_selection      = "#101010"
+text_muted          = "#7e7e7e"
+
+border_active       = "#ffc799"
+border_inactive     = "#2a2a2a"
+
+accent              = "#ffc799"
+accent_inactive     = "#856a54"
+
+[progress]
+color               = ["#ffc799", "#99ffe4"]
+
+[meta]
+name                = "Vesper"
+dark                = true

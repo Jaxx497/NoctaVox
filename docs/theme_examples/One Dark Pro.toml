@@ -1,0 +1,27 @@
+# One Dark Pro for Noctavox
+# Colors from https://github.com/Binaryify/OneDark-Pro
+
+[colors]
+surface_global      = "#21252b"
+surface_active      = "#282c34"
+surface_inactive    = "#21252b"
+surface_error       = "#e05561"
+
+text_primary        = "#d7dae0"
+text_secondary      = "#61afef"
+text_secondary_in   = "#48749a"
+text_selection      = "#282c34"
+text_muted          = "#7f848e"
+
+border_active       = "#61afef"
+border_inactive     = "#3e4452"
+
+accent              = "#e06c75"
+accent_inactive     = "#854d53"
+
+[progress]
+color               = ["#e06c75", "#c678dd", "#61afef"]
+
+[meta]
+name                = "One Dark Pro"
+dark                = true

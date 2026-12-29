@@ -22,6 +22,7 @@ style               = "rounded"
 [progress]
 color               = ["#ff79c6", "#bd93f9", "#8be9fd"]
 speed               = 4
+style               = "blocky"
 
 [progress.bar]
 color               = "#bd93f9"
@@ -32,4 +33,4 @@ symbol_unplayed     = "─"
 mirror              = true
 
 [icons]
-decorator = "󰳶"
+decorator           = "󰳶"

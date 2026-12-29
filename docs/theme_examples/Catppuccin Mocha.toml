@@ -1,35 +1,27 @@
+# Catppuccin Mocha for Noctavox
+# Colors from https://github.com/catppuccin/palette
+
 [colors]
 surface_global      = "#181825"
-surface_active      = "#313244"
+surface_active      = "#1e1e2e"
 surface_inactive    = "#181825"
 surface_error       = "#f38ba8"
 
 text_primary        = "#cdd6f4"
-text_secondary      = "#f5c2e7"
-text_secondary_in   = "#a07a98"
+text_secondary      = "#89b4fa"
+text_secondary_in   = "#59709d"
 text_selection      = "#1e1e2e"
-text_muted          = "#6c7086"
+text_muted          = "#7f849c"
 
 border_active       = "#cba6f7"
 border_inactive     = "#45475a"
 
 accent              = "#cba6f7"
-accent_inactive     = "#7e679c"
-
-[borders]
-style               = "rounded"
+accent_inactive     = "#746191"
 
 [progress]
-color               = ["#f5c2e7", "#cba6f7", "#89b4fa", "#94e2d5"]
-speed               = 4
+color               = ["#cba6f7", "#f5c2e7", "#89dceb"]
 
-[progress.bar]
-color               = "#cba6f7"
-symbol_played       = "━"
-symbol_unplayed     = "─"
-
-[progress.spectrum]
-decay               = 0.88
-
-[icons]
-decorator = "♥"
+[meta]
+name                = "Catppuccin Mocha"
+dark                = true

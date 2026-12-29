@@ -29,7 +29,7 @@ symbol_played       = "━"
 symbol_unplayed     = "─"
 
 [meta]
-dark = false
+dark                = false
 
 [icons]
-decorator = "✦"
+decorator           = "✦"

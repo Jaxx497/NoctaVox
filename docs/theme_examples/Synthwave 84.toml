@@ -1,39 +1,27 @@
+# Synthwave 84 for Noctavox
+# Colors from https://github.com/robb0wen/synthwave-vscode
+
 [colors]
-surface_global      = "#1a1228"
-surface_active      = "#2b213a"
-surface_inactive    = "#1a1228"
+surface_global      = "#1e172b"
+surface_active      = "#262335"
+surface_inactive    = "#1e172b"
 surface_error       = "#fe4450"
 
-text_primary        = "#f9f9f9"
-text_secondary      = "#ff7edb"
-text_secondary_in   = "#aa5494"
-text_selection      = "#241b2f"
+text_primary        = "#ffffff"
+text_secondary      = "#36f9f6"
+text_secondary_in   = "#3f969e"
+text_selection      = "#262335"
 text_muted          = "#848bbd"
 
 border_active       = "#ff7edb"
-border_inactive     = "#495495"
+border_inactive     = "#463465"
 
 accent              = "#ff7edb"
-accent_inactive     = "#aa5494"
-
-[borders]
-style               = "double"
+accent_inactive     = "#924d86"
 
 [progress]
-color               = ["#ff7edb", "#b893ce", "#36f9f6", "#fede5d"]
-speed               = 8
+color               = ["#fede5d", "#ff7edb", "#36f9f6"]
 
-[progress.bar]
-color               = ["#ff7edb", "#36f9f6"]
-symbol_played       = "▰"
-symbol_unplayed     = "▱"
-
-[progress.spectrum]
-mirror              = true
-decay               = 0.9
-
-[progress.waveform]
-speed               = 6
-
-[icons]
-decorator = "󱁕"
+[meta]
+name                = "Synthwave 84"
+dark                = true
