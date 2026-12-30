@@ -214,7 +214,7 @@ impl Library {
         let expanded_path = expand_tilde(root.as_ref())?;
         let canon = expanded_path
             .canonicalize()
-            .map_err(|_| anyhow!("Path does not exist! {}", root.as_ref().display()))?;
+            .map_err(|_| anyhow!("That folder doesn't exist\n{}", root.as_ref().display()))?;
 
         if self.roots.insert(canon.clone()) {
             self.db.set_root(&canon)?;

@@ -162,6 +162,7 @@ fn handle_tracklist(key: &KeyEvent, state: &UiState, mut buf_count: usize) -> Op
             }),
             (_, Char('V')) => Some(Action::MultiSelectAll),
             (X, Char('x')) => Some(Action::RemoveSong),
+            (X, Char('c')) if state.get_legal_songs().is_empty() => Some(Action::CreatePlaylist),
             _ => None,
         },
 
@@ -249,6 +250,10 @@ fn handle_fullscreen(key: &KeyEvent) -> Option<Action> {
         (X, Char('p')) => Action::Seek(-*SEEK_SMALL),
         (_, Char('P')) => Action::Seek(-*SEEK_LARGE),
 
+        (_, Char('+')) => Action::VolumeShift(VOLUME_STEP),
+        (_, Char('-')) => Action::VolumeShift(-VOLUME_STEP),
+        (C, Char('r')) => Action::ToggleRepeat,
+
         (X, Char('w')) => Action::NextProgressDisplay,
 
         (_, Char('W')) => Action::SetProgressDisplay(ProgressDisplay::Waveform),
@@ -273,7 +278,7 @@ fn handle_popup(key: &KeyEvent, popup: &PopupType) -> Option<Action> {
         PopupType::Settings(s) => root_manager(key, s),
         PopupType::Playlist(p) => handle_playlist(key, p),
         PopupType::ThemeManager => handle_themeing(key),
-        PopupType::KeymapGuide => handle_themeing(key),
+        PopupType::KeymapGuide => handle_keymap_guide(key),
         _ => Some(Action::ClosePopup),
     }
 }
@@ -335,6 +340,21 @@ fn handle_playlist(key: &KeyEvent, variant: &PlaylistAction) -> Option<Action> {
             _ => Some(Action::PopupInput(*key)),
         },
     }
+}
+
+fn handle_keymap_guide(key: &KeyEvent) -> Option<Action> {
+    let director = match key.code {
+        Up | Char('k') => Director::Up(1),
+        Down | Char('j') => Director::Down(1),
+        Char('u') => Director::Up(SCROLL_MID),
+        Char('d') => Director::Down(SCROLL_MID),
+        Char('U') => Director::Up(SCROLL_XTRA),
+        Char('D') => Director::Down(SCROLL_XTRA),
+        Char('g') => Director::Top,
+        Char('G') => Director::Bottom,
+        _ => return Some(Action::ClosePopup),
+    };
+    Some(Action::Scroll(director))
 }
 
 fn handle_themeing(key: &KeyEvent) -> Option<Action> {

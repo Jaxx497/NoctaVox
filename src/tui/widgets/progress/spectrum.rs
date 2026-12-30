@@ -1,11 +1,8 @@
-use crate::{
-    theme::fade_color,
-    ui_state::{LayoutStyle, UiState},
-};
+use crate::{theme::fade_into, ui_state::UiState};
 use ratatui::{
     style::{Color, Stylize},
     widgets::{
-        Block, Padding, StatefulWidget, Widget,
+        Block, StatefulWidget, Widget,
         canvas::{Canvas, Line},
     },
 };
@@ -27,22 +24,6 @@ impl StatefulWidget for SpectrumAnalyzer {
 
         let theme = state.theme.get_display_theme(true);
         let elapsed = state.metrics.position().as_secs_f32();
-
-        let padding = match (&state.is_fullscreen(), &state.layout) {
-            (false, LayoutStyle::Minimal) => Padding::default(),
-            (true, _) => Padding {
-                left: 10,
-                right: 10,
-                top: (area.height as f32 * 0.25) as u16,
-                bottom: (area.height as f32 * 0.25) as u16,
-            },
-            _ => Padding {
-                left: 10,
-                right: 10,
-                top: 1,
-                bottom: 1,
-            },
-        };
 
         let canvas_width = area.width.max(1) as usize;
         let pixel_width = canvas_width * 2;
@@ -74,7 +55,7 @@ impl StatefulWidget for SpectrumAnalyzer {
                             .spectrum
                             .colors
                             .color_at(progress, elapsed, theme.spectrum.speed);
-                    let color = fade_color(theme.dark, base, mag.max(0.35));
+                    let color = fade_into(theme.bg_global, theme.dark, base, mag.max(0.3));
 
                     for x in [i * 2, i * 2 + 1] {
                         ctx.draw(&spectrum_line(x as f64, mag as f64, is_mirrored, color))
@@ -82,7 +63,7 @@ impl StatefulWidget for SpectrumAnalyzer {
                 }
             })
             .background_color(theme.bg_global)
-            .block(Block::new().bg(theme.bg_global).padding(padding))
+            .block(Block::new().bg(theme.bg_global))
             .render(area, buf)
     }
 }

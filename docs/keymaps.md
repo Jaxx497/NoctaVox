@@ -18,8 +18,8 @@ exception of searching as not to affect a user's search query.
 | Select / Confirm* | `Enter`|
 | Scroll Up* | `k` `↑` |
 | Scroll Down* | `j` `↓` |
-| Scroll Down (5 / 25 Items) | `d` `D`|
-| Scroll Up (5 / 25 Items) | `u` `U`|
+| Scroll Down (5 / 50 Items) | `d` `D`|
+| Scroll Up (5 / 50 Items) | `u` `U`|
 | Go to Top / Bottom | `g` `G` |
 | Go to album of now playing| `=` |
 
@@ -84,6 +84,8 @@ are displayed.
 | Queue Song | `q` |
 | Add to Playlist | `a` |
 | Go to Album | `Ctrl` + `a` |
+| Queue All Songs | `Q` |
+| Queue Selection Shuffled | `s` |
 | Go back to Sidebar | `h` `←`|
 > **Add to Playlist Shortcut:** Press `aa` on a song (or selection) to add it to the
 > most recently modified playlist, bypassing the popup. 
@@ -151,8 +153,8 @@ A number of commands can be prefixed with a numeric value to enhance user
 control and precision. To use, simply type a value before certain commands. The
 numeric buffer holds the 3 last digits passed to it. The buffer will clear
 after any given command, but can also be manually cleared with either `Esc` or
-`Backspace`. Out of bounds entries will result in errors, with the exception of
-scrolling.
+`Backspace`. Playing a track number that doesn't exist will result in an error,
+while `g` will go to the last song.
 
 Currently, the scroll, multi-select, and play functions support these prefixes.
 

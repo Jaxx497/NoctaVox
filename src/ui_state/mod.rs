@@ -11,10 +11,13 @@ mod stats;
 mod ui_snapshot;
 mod ui_state;
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 pub use display_state::DisplayState;
-pub use domain::{AlbumSort, Mode, NodeKey, Pane, Root, RowKind, SidebarRow, TableSort};
+pub use domain::{AlbumSort, Flash, Mode, NodeKey, Pane, Root, RowKind, SidebarRow, TableSort};
 use indexmap::IndexMap;
 pub use player_snapshot::PlayerSnapshot;
 pub use playlist::PlaylistAction;
@@ -85,6 +88,7 @@ pub struct UiState {
     shuffle_seed: u64,
 
     pub library_refresh: Option<Arc<RefreshProgress>>,
+    flash: Option<(Flash, Instant)>,
     pub key_buffer: KeyBuffer,
 }
 

@@ -6,7 +6,7 @@ use crate::{
     library::{SimpleSong, SongInfo},
     theme::ThemeConfig,
     ui_state::{
-        LayoutStyle, Mode, Pane, PlaylistAction, SettingsMode, ThemeManager, UiState,
+        Flash, LayoutStyle, Mode, Pane, PlaylistAction, SettingsMode, ThemeManager, UiState,
         popup::{PopupState, PopupType},
         stats::VoxStats,
     },
@@ -16,8 +16,13 @@ use anyhow::anyhow;
 use anyhow::{Error, Result};
 use indexmap::IndexMap;
 use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use voxio::{TapHandle, Vox};
+
+const FLASH_DURATION: Duration = Duration::from_millis(1500);
 
 impl UiState {
     pub fn new(library: Arc<Library>, metrics: Arc<Vox>, tap: TapHandle) -> Self {
@@ -48,6 +53,7 @@ impl UiState {
             shuffle_songs: Vec::new(),
 
             library_refresh: None,
+            flash: None,
         }
     }
 }
@@ -149,6 +155,17 @@ impl UiState {
         }
     }
 
+    /// Shows a short message over the timer or the next song.
+    pub fn set_flash(&mut self, flash: Flash) {
+        self.flash = Some((flash, Instant::now()));
+    }
+
+    pub fn get_flash(&self) -> Option<Flash> {
+        self.flash
+            .filter(|(_, since)| since.elapsed() < FLASH_DURATION)
+            .map(|(flash, _)| flash)
+    }
+
     pub fn insert_history_entry(&mut self, song: &Arc<SimpleSong>) {
         self.db_worker.insert_song_to_history(song.id);
         self.playback.push_history(song);
@@ -192,7 +209,7 @@ impl UiState {
                 self.set_theme(theme);
             }
             _ => self.set_error(anyhow!(
-                "Formatting error in theme!\n\nFalling back to last loaded"
+                "There's a mistake in this theme\nkeeping the last version that worked"
             )),
         }
     }

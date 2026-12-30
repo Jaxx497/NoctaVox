@@ -1,8 +1,9 @@
 use ratatui::{
-    layout::{Constraint, HorizontalAlignment, Layout, Rect},
+    buffer::Buffer,
+    layout::{Constraint, Layout, Rect},
     style::Stylize,
-    text::{Line, Span},
-    widgets::{Block, Padding, Paragraph, StatefulWidget, Widget},
+    text::Line,
+    widgets::{Paragraph, StatefulWidget, Widget},
 };
 use std::sync::Arc;
 use unicode_width::UnicodeWidthStr;
@@ -10,180 +11,109 @@ use unicode_width::UnicodeWidthStr;
 use crate::{
     SimpleSong,
     library::SongInfo,
-    theme::{DisplayTheme, fade_color},
-    ui_state::{LayoutStyle, LibraryStats, UiState},
+    theme::{DisplayTheme, fade_out},
+    tui::widgets::popup::{FRAME_X, popup_frame},
+    ui_state::UiState,
 };
+
+const WIDTH: u16 = 60;
+const COLUMNS_HEIGHT: u16 = 6;
+const NUMBERS: usize = 6;
 
 pub struct UserStats;
 impl StatefulWidget for UserStats {
     type State = UiState;
-    fn render(
-        self,
-        area: ratatui::prelude::Rect,
-        buf: &mut ratatui::prelude::Buffer,
-        state: &mut Self::State,
-    ) {
+
+    fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         let theme = state.theme.get_display_theme(true);
         let stats = state.stats.get_lib_stats();
         let most_played = state.stats.get_most_played();
 
-        let bg = match state.layout {
-            LayoutStyle::Traditional => theme.bg,
-            LayoutStyle::Minimal => theme.bg_global,
-        };
-
-        let block = Block::bordered()
-            .title(" Library Stats ")
-            .title_bottom(" Press anything to close ")
-            .title_alignment(HorizontalAlignment::Center)
-            .border_style(theme.border)
-            .bg(bg);
-
-        let inner = block.inner(area);
-        block.render(area, buf);
-
-        let [_upper_buf, lib_stats, central_buf] = Layout::vertical([
-            Constraint::Percentage(7),
-            Constraint::Length(7),
-            Constraint::Fill(1),
-        ])
-        .areas(inner);
-
-        let [duration_buf, _, top_play_title, top_played_buf] = Layout::vertical([
-            Constraint::Length(1),
-            Constraint::Length(2),
-            Constraint::Length(1),
-            Constraint::Fill(1),
-        ])
-        .areas(central_buf);
-
-        let [left, _buffer, right] = Layout::horizontal([
-            Constraint::Percentage(50),
-            Constraint::Length(2),
-            Constraint::Percentage(50),
-        ])
-        .areas(lib_stats);
-
-        let library_stats = library_column(stats, theme);
-        let playback_stats = listening_column(stats, theme);
-
-        let horiz_padding = area.width / 10;
-
-        Paragraph::new(library_stats)
-            .right_aligned()
-            .render(left, buf);
-        Paragraph::new(playback_stats).render(right, buf);
-
-        Line::from_iter([
-            "Total duration of library: ".fg(theme.text_muted),
-            format_duration(stats.total_duration).fg(theme.accent),
-        ])
-        .centered()
-        .render(duration_buf, buf);
-
-        Line::from("Top Played Songs")
-            .fg(theme.text_secondary)
-            .centered()
-            .render(top_play_title, buf);
-
+        let width = WIDTH.min(area.width.saturating_sub(FRAME_X * 2 + 2));
+        let mut below = vec![
+            Line::default(),
+            Line::from_iter([
+                format_duration(stats.total_duration).fg(theme.accent),
+                " of music".fg(theme.text_muted_lit),
+            ])
+            .centered(),
+        ];
         if !most_played.is_empty() {
-            let most_played_vec = get_most_played(most_played, theme, &area);
-            Paragraph::new(most_played_vec)
-                .block(Block::default().padding(Padding {
-                    left: horiz_padding,
-                    right: horiz_padding,
-                    top: 1,
-                    bottom: 3,
-                }))
-                .centered()
-                .render(top_played_buf, buf);
+            below.push(Line::default());
+            below.extend(heading("Most played", theme, width));
+            below.extend(
+                most_played
+                    .iter()
+                    .map(|s| song_line(s, theme, width as usize)),
+            );
         }
+
+        let hints = [("any key", "close")];
+        let size = (width, COLUMNS_HEIGHT + below.len() as u16);
+        let inner = popup_frame(area, buf, theme, "Library Stats", &hints, size);
+        let [columns, rest] = inner.layout(&Layout::vertical([
+            Constraint::Length(COLUMNS_HEIGHT),
+            Constraint::Fill(1),
+        ]));
+        let [left, right] =
+            columns.layout(&Layout::horizontal([Constraint::Fill(1); 2]).spacing(4));
+
+        let mut library = heading("Library", theme, left.width);
+        library.extend([
+            stat_line(print_commas(stats.total_tracks), "tracks", theme),
+            stat_line(print_commas(stats.total_artists), "artists", theme),
+            stat_line(print_commas(stats.total_albums), "albums", theme),
+            stat_line(print_commas(stats.total_playlists), "playlists", theme),
+        ]);
+        let mut listening = heading("Listening", theme, right.width);
+        listening.extend([
+            stat_line(print_commas(stats.total_plays), "plays", theme),
+            stat_line(print_commas(stats.unique_plays), "songs played", theme),
+            stat_line(
+                format!("{:.1}%", stats.play_percentage),
+                "of your library",
+                theme,
+            ),
+        ]);
+
+        Paragraph::new(library).render(left, buf);
+        Paragraph::new(listening).render(right, buf);
+        Paragraph::new(below).render(rest, buf);
     }
 }
 
-fn library_column<'a>(stats: &LibraryStats, theme: &'a DisplayTheme) -> Vec<Line<'a>> {
+fn heading(name: &'static str, theme: &DisplayTheme, width: u16) -> Vec<Line<'static>> {
     vec![
-        Line::from("Library     ").fg(theme.text_secondary),
-        Line::from("=".repeat(17)),
-        stat_line_left(print_commas(stats.total_tracks), "tracks", theme),
-        stat_line_left(print_commas(stats.total_artists), "artists", theme),
-        stat_line_left(print_commas(stats.total_albums), "albums", theme),
-        stat_line_left(print_commas(stats.total_playlists), "playlists", theme),
+        Line::from(name).fg(theme.text_primary).bold(),
+        Line::from("─".repeat(width as usize)).fg(theme.text_muted),
     ]
 }
 
-fn listening_column(stats: &LibraryStats, theme: &DisplayTheme) -> Vec<Line<'static>> {
-    let play_percent = format!("Played ({:.2}%)", stats.play_percentage);
-
-    vec![
-        Line::from("    Listening").fg(theme.text_secondary),
-        Line::from("=".repeat(21)),
-        stat_line_right(print_commas(stats.total_plays), "Combined plays", theme),
-        stat_line_right(print_commas(stats.unique_plays), &play_percent, theme),
-    ]
-}
-
-fn stat_line_left<'a>(value: String, label: &'a str, theme: &DisplayTheme) -> Line<'a> {
+fn stat_line(value: String, label: &'static str, theme: &DisplayTheme) -> Line<'static> {
     Line::from_iter([
-        Span::from(format!("{:>7}", value)).fg(theme.text_primary),
-        Span::from(" "),
-        Span::from(format!("{:>9}", label)).fg(theme.text_muted),
+        format!("{value:>NUMBERS$}  ").fg(theme.text_primary),
+        label.fg(theme.text_muted_lit),
     ])
 }
 
-fn stat_line_right(value: String, label: &str, theme: &DisplayTheme) -> Line<'static> {
-    Line::from_iter([
-        Span::from(format!("{:<7}", value)).fg(theme.text_primary),
-        Span::from(label.to_string()).fg(theme.text_muted),
-    ])
-}
-
-fn get_most_played(
-    most_played: &[(Arc<SimpleSong>, u16)],
+fn song_line(
+    (song, plays): &(Arc<SimpleSong>, u16),
     theme: &DisplayTheme,
-    area: &Rect,
-) -> Vec<Line<'static>> {
-    let row_width = (area.width - ((area.width / 10) * 2)).min(70) as usize;
+    width: usize,
+) -> Line<'static> {
+    let room = width.saturating_sub(NUMBERS + 4);
+    let artist_room = song.get_artist().width().min(room * 2 / 5);
+    let title_room = room - artist_room;
+    let name =
+        |name: &str, color, room| fade_out(name.to_string().fg(color), room, theme.bg, theme.dark);
 
-    let play_count_cutoff = 6;
-    let spacer_cutoff = 4;
-
-    let content_width = row_width
-        .saturating_sub(play_count_cutoff)
-        .saturating_sub(spacer_cutoff);
-
-    let max_title_len = most_played
-        .iter()
-        .map(|(s, _)| s.title.width())
-        .max()
-        .unwrap();
-
-    let remainder = content_width * 4 / 10;
-    let title_cutoff = (content_width - remainder).min(max_title_len);
-
-    let header = Line::from_iter([
-        Span::from(format!("{:>5}", "#")),
-        Span::from(format!("   {:<title_cutoff$} ", "Title")),
-        Span::from(format!("{:>remainder$}", "Artist  ",)),
-    ])
-    .fg(fade_color(theme.dark, theme.text_muted, 1.4));
-
-    let mut lines = vec![header, Line::from("-".repeat(row_width))];
-
-    lines.extend(most_played.iter().map(|(s, plays)| {
-        let title = truncate_display(s.get_title(), title_cutoff);
-        let artist = truncate_display(s.get_artist(), remainder);
-
-        Line::from_iter([
-            Span::from(format!("{plays:>5}")).fg(theme.text_secondary),
-            Span::raw("   "),
-            Span::from(pad_to_width(&title, title_cutoff)).fg(theme.text_primary),
-            Span::raw(" "),
-            Span::from(pad_to_width_right(&artist, remainder)).fg(theme.text_muted),
-        ])
-    }));
-
-    lines
+    let title = name(song.get_title(), theme.text_primary, title_room);
+    let gap = title_room.saturating_sub(song.get_title().width()) + 2;
+    let mut line = Line::from(format!("{plays:>NUMBERS$}  ").fg(theme.accent));
+    line.extend(title);
+    line.push_span(" ".repeat(gap));
+    line.extend(name(song.get_artist(), theme.text_muted_lit, artist_room));
+    line
 }
 
 fn print_commas(i: u32) -> String {
@@ -211,41 +141,5 @@ fn format_duration(total_seconds: f32) -> String {
         (0, 0, m) => format!("{}m", m),
         (0, h, m) => format!("{}h {}m", h, m),
         (d, h, m) => format!("{}d {}h {}m", d, h, m),
-    }
-}
-
-fn truncate_display(s: &str, max_width: usize) -> String {
-    if UnicodeWidthStr::width(s) <= max_width {
-        return s.to_string();
-    }
-
-    let mut width = 0;
-    let mut end = 0;
-    for (i, c) in s.char_indices() {
-        let cw = unicode_width::UnicodeWidthChar::width(c).unwrap_or(0);
-        if width + cw + 1 > max_width {
-            break;
-        }
-        width += cw;
-        end = i + c.len_utf8();
-    }
-    format!("{}…", &s[..end])
-}
-
-fn pad_to_width(s: &str, target: usize) -> String {
-    let w = UnicodeWidthStr::width(s);
-    if w >= target {
-        s.to_string()
-    } else {
-        format!("{}{}", s, " ".repeat(target - w))
-    }
-}
-
-fn pad_to_width_right(s: &str, target: usize) -> String {
-    let w = UnicodeWidthStr::width(s);
-    if w >= target {
-        s.to_string()
-    } else {
-        format!("{}{}", " ".repeat(target - w), s)
     }
 }

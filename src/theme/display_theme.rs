@@ -7,6 +7,7 @@ use ratatui::{
     widgets::{BorderType, Borders},
 };
 
+#[derive(Clone)]
 pub struct DisplayTheme {
     pub dark: bool,
     pub bg: Color,
@@ -16,6 +17,8 @@ pub struct DisplayTheme {
     pub text_primary: Color,
     pub text_secondary: Color,
     pub text_muted: Color,
+    /// `text_muted` on the cursor's row.
+    pub text_muted_lit: Color,
     pub text_selected: Color,
 
     pub accent: Color,
@@ -45,11 +48,6 @@ impl DisplayTheme {
         }
     }
 
-    /// `text_muted` on the cursor's row.
-    pub fn text_muted_lit(&self) -> Color {
-        interpolate_color(self.bg, self.text_primary, 0.65)
-    }
-
     pub fn text_faded(&self) -> Color {
         interpolate_color(self.bg, self.text_primary, 0.72)
     }
@@ -61,8 +59,17 @@ impl DisplayTheme {
         }
     }
 
+    /// Accent over the background. Bright accents need less of it to look as strong.
+    fn tint(&self, strength: f32) -> Color {
+        let scale = match (brightness(self.bg), brightness(self.accent)) {
+            (Some(bg), Some(accent)) => (145.0 / (accent - bg).abs()).clamp(0.65, 1.55),
+            _ => 1.0,
+        };
+        interpolate_color(self.bg, self.accent, strength * scale)
+    }
+
     pub fn marked_bg(&self) -> Color {
-        interpolate_color(self.bg, self.accent, 0.12)
+        self.tint(0.12)
     }
 
     pub fn rail(&self) -> Color {
@@ -73,14 +80,21 @@ impl DisplayTheme {
     }
 
     pub fn cursor_bg(&self) -> Color {
-        interpolate_color(self.bg, self.accent, 0.22)
+        self.tint(0.22)
     }
 
     pub fn cursor_preview_bg(&self) -> Color {
-        interpolate_color(self.bg, self.accent, 0.10)
+        self.tint(0.10)
     }
 
     pub fn cursor_on_marked_bg(&self) -> Color {
-        interpolate_color(self.bg, self.accent, 0.36)
+        self.tint(0.36)
+    }
+}
+
+fn brightness(color: Color) -> Option<f32> {
+    match color {
+        Color::Rgb(r, g, b) => Some(0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32),
+        _ => None,
     }
 }

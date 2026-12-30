@@ -91,7 +91,7 @@ impl StatefulWidget for SearchBar {
                 Style::new().fg(theme.text_primary).bold(),
                 Style::new().fg(theme.accent).reversed(),
             ),
-            false => (Style::new().fg(theme.text_muted_lit()), Style::new()),
+            false => (Style::new().fg(theme.text_muted_lit), Style::new()),
         };
 
         count.render(row, buf);

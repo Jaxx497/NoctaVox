@@ -37,7 +37,7 @@ impl UiState {
         if let Some(selected) = self.popup.selection.selected() {
             let roots = self.get_roots();
             if selected >= roots.len() {
-                bail!("Invalid root index!");
+                bail!("No folder selected");
             }
 
             let mut lib = Library::init()?;

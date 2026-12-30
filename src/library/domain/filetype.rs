@@ -1,6 +1,6 @@
 use rusqlite::{
     Result as RusqliteResult, ToSql,
-    types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, Value, ValueRef},
+    types::{Assign, FromSql, FromSqlError, FromSqlResult, ValueRef},
 };
 use std::fmt::Display;
 
@@ -86,8 +86,8 @@ impl FromSql for FileType {
 }
 
 impl ToSql for FileType {
-    fn to_sql(&self) -> RusqliteResult<rusqlite::types::ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::Owned(Value::Integer(self.to_i64())))
+    fn to_sql(&self, a: Assign) -> RusqliteResult<()> {
+        self.to_i64().to_sql(a)
     }
 }
 

@@ -1,8 +1,7 @@
-use crate::{
-    ui_state::{Mode, UiState},
-    visualization::ProgressDisplay,
-};
+use crate::ui_state::{Mode, UiState};
 use ratatui::layout::{Constraint, Layout, Rect};
+
+const ROOMY: u16 = 30;
 
 pub struct LayoutTraditional {
     pub sidebar: Rect,
@@ -13,21 +12,10 @@ pub struct LayoutTraditional {
 
 impl LayoutTraditional {
     pub fn new(area: Rect, state: &mut UiState) -> Self {
+        // Three rows of text beside the wave, a gap above and one below if there's room.
         let prog_height = match state.metrics.is_active() {
             false => 0,
-            true => match (state.viz.get_progress_display(), area.height > 20) {
-                (ProgressDisplay::ProgressBar, _) | (_, false) => 4,
-                _ => {
-                    let h = (area.height as f32 * 0.20).ceil() as u16;
-                    h | 1
-                }
-            }
-            .min(9),
-        };
-
-        let refresh_no_media = match state.library_refresh.is_some() && !state.metrics.is_active() {
-            true => 1,
-            false => 0,
+            true => 4 + (area.height >= ROOMY) as u16,
         };
 
         let search_height = match state.get_mode() == Mode::Search {
@@ -35,12 +23,8 @@ impl LayoutTraditional {
             false => 0,
         };
 
-        let [upper_block, widget, _] = Layout::vertical([
-            Constraint::Min(16),
-            Constraint::Length(prog_height),
-            Constraint::Length(refresh_no_media),
-        ])
-        .areas(area);
+        let [upper_block, widget] =
+            Layout::vertical([Constraint::Min(8), Constraint::Length(prog_height)]).areas(area);
 
         let [sidebar, upper_block] = Layout::horizontal([
             Constraint::Percentage(state.nav.sidebar.width),

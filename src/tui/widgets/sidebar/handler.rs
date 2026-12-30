@@ -1,10 +1,9 @@
 use crate::{
     library::Album,
-    theme::{DisplayTheme, fade_color, fade_edges, paint_cursor, paint_rail},
-    truncate_at_last_space,
+    theme::{DisplayTheme, fade_color, fade_edges, fade_out, paint_cursor, paint_rail},
     tui::widgets::sidebar::{
         KILL_WIDTH_ALBUM, KILL_WIDTH_PLAYLIST, create_sidebar_block, create_standard_list,
-        get_padding,
+        get_padding, render_header,
     },
     ui_state::{AlbumSort, LayoutStyle, Pane, RowKind, SidebarRow, UiState},
 };
@@ -29,10 +28,7 @@ impl StatefulWidget for SideBarHandler {
         let focus = matches!(&state.get_pane(), Pane::SideBar);
         let theme = state.theme.get_display_theme(focus);
 
-        let bg = match state.layout {
-            LayoutStyle::Traditional => theme.bg,
-            LayoutStyle::Minimal => theme.bg_global,
-        };
+        let bg = surface(state, theme);
 
         let len = state.nav.sidebar.rows.len();
         let offset = state.nav.sidebar.pos.offset().min(len.saturating_sub(1));
@@ -59,6 +55,7 @@ impl StatefulWidget for SideBarHandler {
             .with_selected(selected.map(|_| sel - start));
 
         StatefulWidget::render(list, area, buf, &mut local);
+        render_header(area, buf, state, theme);
         *state.nav.sidebar.pos.offset_mut() = start + local.offset();
 
         let offset = state.nav.sidebar.pos.offset();
@@ -130,11 +127,19 @@ fn render_row(
         (true, true) => &icons.collapsed,
         (true, false) => &icons.expanded,
     };
-    let prefix = row_prefix(row.depth, glyph);
+    // Artists sit one step in from the section headings. Flat lists don't need to.
+    let indent = match row.kind {
+        RowKind::Artist { .. } | RowKind::LoneAlbum { .. } => 1,
+        _ => row.depth.saturating_sub(1) * 2,
+    };
+    let prefix = row_prefix(indent, glyph);
+    let bg = surface(state, theme);
     let prefix_w = prefix.width() as u16;
 
     let p = get_padding(&state.layout, theme.border_display);
     let padding = p.left + p.right + (if theme.has_borders() { 2 } else { 0 });
+
+    let room = area.width.saturating_sub(prefix_w + padding) as usize;
 
     match &row.kind {
         RowKind::Category(root) => {
@@ -150,17 +155,16 @@ fn render_row(
             let inside = state
                 .get_selected_album()
                 .is_some_and(|a| a.artist == *name);
-            let name_span = match inside {
-                true => Span::from(name.to_string())
-                    .fg(theme.text_secondary)
-                    .underlined(),
-                false => Span::from(name.to_string()).fg(theme.text_secondary),
-            };
+            let mut name = Span::from(name.to_string())
+                .fg(theme.text_secondary)
+                .add_modifier(title_mod);
+            if inside {
+                name = name.underlined();
+            }
 
-            ListItem::new(Line::from_iter([
-                Span::from(prefix).fg(muted),
-                name_span.add_modifier(title_mod),
-            ]))
+            let mut line = Line::from(Span::from(prefix).fg(muted));
+            line.extend(fade_out(name, room, bg, theme.dark));
+            ListItem::new(line)
         }
 
         RowKind::LoneAlbum { artist, id } => {
@@ -168,18 +172,19 @@ fn render_row(
                 return ListItem::new("");
             };
 
-            let artist_line = Line::from_iter([
-                Span::from(prefix).fg(muted),
-                Span::from(artist.to_string()).fg(theme.text_secondary),
-            ]);
+            let artist = Span::from(artist.to_string())
+                .fg(theme.text_secondary)
+                .add_modifier(title_mod);
+            let mut artist_line = Line::from(Span::from(prefix).fg(muted));
+            artist_line.extend(fade_out(artist, room, bg, theme.dark));
 
             match folded {
-                true => ListItem::new(artist_line.add_modifier(title_mod)),
+                true => ListItem::new(artist_line),
                 false => ListItem::new(vec![
                     artist_line,
                     album_line(
                         album,
-                        row_prefix(row.depth + 1, " "),
+                        row_prefix(indent + 1, " "),
                         padding,
                         area,
                         state,
@@ -208,35 +213,22 @@ fn render_row(
             let song_count = playlist.len();
             let count_str = match area.width > KILL_WIDTH_PLAYLIST {
                 false => String::new(),
-                true => match state.layout {
-                    LayoutStyle::Traditional => format!("({song_count})"),
-                    LayoutStyle::Minimal => format!("{song_count}"),
-                },
+                true => song_count.to_string(),
             };
-            let count_w = count_str.width() as u16;
+            let count_w = count_str.width();
 
-            let max_name_width =
-                area.width.saturating_sub(count_w + padding + prefix_w + 1) as usize;
-            let name = match playlist.name.width() > max_name_width {
-                true => truncate_at_last_space(&playlist.name, max_name_width),
-                false => playlist.name.to_string(),
-            };
+            let name = Span::from(playlist.name.clone())
+                .fg(theme.text_primary)
+                .add_modifier(title_mod);
+            let name = fade_out(name, room.saturating_sub(count_w + 1), bg, theme.dark);
+            let name_w: usize = name.iter().map(|s| s.width()).sum();
+            let gap = room.saturating_sub(name_w + count_w);
 
-            let gap = area
-                .width
-                .saturating_sub(padding)
-                .saturating_sub(prefix_w)
-                .saturating_sub(name.width() as u16)
-                .saturating_sub(count_w) as usize;
-
-            ListItem::new(Line::from_iter([
-                Span::from(prefix),
-                Span::from(name)
-                    .fg(theme.text_secondary)
-                    .add_modifier(title_mod),
-                Span::from(" ".repeat(gap)),
-                Span::from(count_str).fg(muted),
-            ]))
+            let mut line = Line::from(prefix);
+            line.extend(name);
+            line.push_span(" ".repeat(gap));
+            line.push_span(count_str.fg(accent_color(theme, cursor)));
+            ListItem::new(line)
         }
     }
 }
@@ -244,14 +236,28 @@ fn render_row(
 /// The cursor's row keeps its colors, with a bold name and stronger muted text.
 fn cursor_style(theme: &DisplayTheme, cursor: bool) -> (Color, Modifier) {
     match cursor {
-        true => (theme.text_muted_lit(), Modifier::BOLD),
+        true => (theme.text_muted_lit, Modifier::BOLD),
         false => (theme.text_muted, Modifier::empty()),
     }
 }
 
-fn row_prefix(depth: u8, glyph: &str) -> String {
-    let indent = " ".repeat(depth as usize);
-    format!("{indent}{glyph} ")
+/// Years and counts.
+fn accent_color(theme: &DisplayTheme, cursor: bool) -> Color {
+    match cursor {
+        true => theme.accent,
+        false => fade_color(theme.dark, theme.accent, 0.7),
+    }
+}
+
+fn row_prefix(indent: u8, glyph: &str) -> String {
+    format!("{}{glyph} ", " ".repeat(indent as usize))
+}
+
+fn surface(state: &UiState, theme: &DisplayTheme) -> Color {
+    match state.layout {
+        LayoutStyle::Traditional => theme.bg,
+        LayoutStyle::Minimal => theme.bg_global,
+    }
 }
 
 fn album_line(
@@ -263,54 +269,45 @@ fn album_line(
     theme: &DisplayTheme,
     cursor: bool,
 ) -> Line<'static> {
-    let (muted, title_mod) = cursor_style(theme, cursor);
-    let fade = |color, factor| match cursor {
-        true => color,
-        false => fade_color(theme.dark, color, factor),
-    };
+    let (_, title_mod) = cursor_style(theme, cursor);
     let prefix_w = prefix.width() as u16;
 
-    let mut year = album.year.map_or("????".to_string(), |y| format!("{y}"));
-    let mut album_title = match album.title.is_empty() {
+    // Grouped by artist, the year sits on the right. Flat lists put it in front.
+    let leads = state.nav.get_album_sort() != AlbumSort::Artist;
+    let year = match (album.year.filter(|y| *y != 0), leads) {
+        (None, true) => "????".to_string(),
+        (_, false) if area.width < KILL_WIDTH_ALBUM => String::new(),
+        (year, _) => year.map_or(String::new(), |y| format!("{y:>4}")),
+    };
+    let title = match album.title.is_empty() {
         true => album.get_album_artist().to_string() + " [Unknown Album]",
         false => album.title.to_string(),
     };
 
-    match area.width < KILL_WIDTH_ALBUM {
-        true => year.clear(),
-        false => {
-            album_title = truncate_at_last_space(
-                &album_title,
-                area.width.saturating_sub(prefix_w + padding + 5) as usize,
-            );
-        }
+    let room = area.width.saturating_sub(prefix_w + padding) as usize;
+    let gap = if year.is_empty() { 0 } else { 2 };
+    let title = Span::from(title)
+        .fg(theme.text_primary)
+        .add_modifier(title_mod);
+    let title = fade_out(
+        title,
+        room.saturating_sub(year.width() + gap),
+        surface(state, theme),
+        theme.dark,
+    );
+    let title_w: usize = title.iter().map(|s| s.width()).sum();
+    let fill = " ".repeat(room.saturating_sub(title_w + year.width()));
+    let year = year.fg(accent_color(theme, cursor));
+
+    let mut line = Line::from(prefix);
+    if leads {
+        line.push_span(year);
+        line.push_span("  ");
+        line.extend(title);
+    } else {
+        line.extend(title);
+        line.push_span(fill);
+        line.push_span(year);
     }
-
-    let gap = area
-        .width
-        .saturating_sub((album_title.width() + year.width()) as u16 + padding + prefix_w)
-        as usize;
-
-    let album_title = Span::from(album_title).add_modifier(title_mod);
-
-    match state.nav.get_album_sort() {
-        AlbumSort::Title => Line::from_iter([
-            Span::from(prefix),
-            Span::from(year).fg(muted),
-            Span::from(format!(" {} ", state.theme.icons().decorator)).fg(muted),
-            album_title.fg(theme.text_secondary),
-        ]),
-        AlbumSort::Year => Line::from_iter([
-            Span::from(prefix),
-            Span::from(year).fg(theme.text_secondary),
-            Span::from(format!(" {} ", state.theme.icons().decorator)).fg(muted),
-            album_title.fg(fade(theme.text_primary, 0.8)),
-        ]),
-        AlbumSort::Artist => Line::from_iter([
-            Span::from(prefix),
-            album_title.fg(theme.text_primary),
-            Span::from(" ".repeat(gap)),
-            Span::from(year).fg(fade(theme.accent, 0.7)),
-        ]),
-    }
+    line
 }

@@ -49,7 +49,7 @@ impl UiState {
         let name = self.get_popup_string();
 
         if name.is_empty() {
-            bail!("Playlist name cannot be empty!");
+            bail!("Give the playlist a name first");
         }
 
         if self
@@ -57,7 +57,7 @@ impl UiState {
             .values()
             .any(|p| p.name.to_lowercase() == name.to_lowercase())
         {
-            bail!("Playlist name already exists!");
+            bail!("You already have a playlist with that name");
         }
 
         self.db_worker.create_playlist(name)?;
@@ -69,7 +69,7 @@ impl UiState {
             .playlists
             .first()
             .map(|(_, p)| p)
-            .ok_or(anyhow!("Critical error!"))?;
+            .ok_or(anyhow!("Could not open the new playlist"))?;
         self.select_by_key(&NodeKey::Playlist(playlist.id));
         self.set_legal_songs();
         self.close_popup();
@@ -85,12 +85,12 @@ impl UiState {
     pub fn rename_playlist(&mut self) -> Result<()> {
         let playlist = self
             .get_selected_playlist()
-            .ok_or_else(|| anyhow!("No playlist selected!"))?;
+            .ok_or_else(|| anyhow!("No playlist selected"))?;
 
         let new_name = self.get_popup_string();
 
         if new_name.is_empty() {
-            bail!("Playlist name cannot be empty!");
+            bail!("Give the playlist a name first");
         }
 
         if self
@@ -99,7 +99,7 @@ impl UiState {
             .filter(|p| p.id != playlist.id)
             .any(|p| p.name.to_lowercase() == new_name.to_lowercase())
         {
-            bail!("Playlist name already exists!");
+            bail!("You already have a playlist with that name");
         }
 
         self.db_worker.rename_playlist(playlist.id, new_name)?;
@@ -185,7 +185,7 @@ impl UiState {
         let name = self.get_popup_string();
 
         if name.is_empty() {
-            bail!("Playlist name cannot be empty!");
+            bail!("Give the playlist a name first");
         }
 
         if self
@@ -193,7 +193,7 @@ impl UiState {
             .values()
             .any(|p| p.name.to_lowercase() == name.to_lowercase())
         {
-            bail!("Playlist name already exists!");
+            bail!("You already have a playlist with that name");
         }
 
         self.db_worker.create_playlist(name)?;

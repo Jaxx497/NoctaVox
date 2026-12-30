@@ -1,6 +1,6 @@
 use crate::{
     THEME_DIR,
-    theme::{DisplayTheme, ThemeConfig, ThemeIcons, fade_color},
+    theme::{DisplayTheme, ThemeConfig, ThemeIcons, fade_color, interpolate_color},
 };
 use ratatui::widgets::Borders;
 
@@ -109,6 +109,7 @@ impl ThemeManager {
                 text_primary: theme.text_primary,
                 text_secondary: theme.text_secondary,
                 text_muted: theme.text_muted,
+                text_muted_lit: interpolate_color(theme.text_muted, theme.text_primary, 0.4),
                 text_selected: theme.text_selection,
 
                 accent: theme.accent,
@@ -133,6 +134,7 @@ impl ThemeManager {
                 text_primary: theme.text_muted,
                 text_secondary: theme.text_secondary_in,
                 text_muted: fade_color(is_dark, theme.text_muted, 0.7),
+                text_muted_lit: interpolate_color(theme.surface_inactive, theme.text_muted, 0.65),
                 text_selected: theme.text_selection,
 
                 accent: theme.accent_inactive,

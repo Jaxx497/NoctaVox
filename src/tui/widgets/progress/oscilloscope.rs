@@ -1,11 +1,8 @@
-use crate::{
-    theme::DisplayTheme,
-    ui_state::{LayoutStyle, UiState},
-};
+use crate::{theme::DisplayTheme, ui_state::UiState};
 use ratatui::{
     style::Stylize,
     widgets::{
-        Block, Padding, StatefulWidget, Widget,
+        Block, StatefulWidget, Widget,
         canvas::{Canvas, Context, Line},
     },
 };
@@ -25,11 +22,6 @@ impl StatefulWidget for Oscilloscope {
         let theme = state.theme.get_display_theme(true);
         let elapsed = state.metrics.position().as_secs_f32();
 
-        let h_marg = match (state.is_fullscreen(), &state.layout) {
-            (false, LayoutStyle::Minimal) => 0,
-            _ => 1,
-        };
-
         let samples = state.viz.display_tap();
 
         let n = OSCILLO_LIMITER.min(samples.len());
@@ -39,11 +31,6 @@ impl StatefulWidget for Oscilloscope {
             return;
         }
 
-        let v_marg = match area.height > 20 {
-            true => ((area.height as f32) * 0.25) as u16,
-            false => 0,
-        };
-
         Canvas::default()
             .x_bounds([0.0, samples.len() as f64])
             .y_bounds([-1.0, 1.0])
@@ -52,12 +39,7 @@ impl StatefulWidget for Oscilloscope {
                 draw_oscilloscope(ctx, samples, elapsed, theme);
             })
             .background_color(theme.bg_global)
-            .block(Block::new().bg(theme.bg_global).padding(Padding {
-                left: h_marg,
-                right: h_marg,
-                top: v_marg,
-                bottom: v_marg,
-            }))
+            .block(Block::new().bg(theme.bg_global))
             .render(area, buf);
     }
 }

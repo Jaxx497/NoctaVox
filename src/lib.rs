@@ -144,6 +144,18 @@ pub fn get_readable_duration(duration: Duration, style: DurationStyle) -> String
     }
 }
 
+fn truncate_with_ellipsis(s: &str, limit: usize) -> String {
+    match s.width() > limit {
+        true => {
+            truncate_at_last_space(s, limit.saturating_sub(1))
+                .trim_end_matches([' ', ',', ':', '('])
+                .to_string()
+                + "…"
+        }
+        false => s.to_string(),
+    }
+}
+
 fn truncate_at_last_space(s: &str, limit: usize) -> String {
     if s.width() <= limit {
         return s.to_string();
@@ -218,17 +230,17 @@ pub fn expand_tilde<P: AsRef<Path>>(path: P) -> Result<PathBuf> {
 
     if path_str == "~" {
         bail!(
-            "Setting the home directory would read every file in your system. Please provide a more specific path!"
+            "That would add everything in your home folder\nadd a folder inside it instead"
         );
     }
 
     if path_str.starts_with("~") || path_str.starts_with("~\\") {
         let home =
-            dirs::home_dir().ok_or_else(|| anyhow!("Could not determine home directory!"))?;
+            dirs::home_dir().ok_or_else(|| anyhow!("Could not find your home folder"))?;
         return Ok(home.join(&path_str[2..]));
     }
 
-    Err(anyhow!("Error reading directory with tilde (~)"))
+    Err(anyhow!("Could not read that path"))
 }
 
 pub fn get_random_playlist_idea() -> &'static str {

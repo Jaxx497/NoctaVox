@@ -107,7 +107,7 @@ impl UiState {
                     self.nav.pane = Pane::TrackList;
                     self.set_legal_songs()
                 } else {
-                    self.set_error(anyhow!("Queue is empty!"));
+                    self.set_error(anyhow!("Your queue is empty\npress q on a song to add it"));
                 }
             }
             Mode::Search => {
@@ -129,7 +129,7 @@ impl UiState {
     pub fn get_selected_song(&mut self) -> Result<Arc<SimpleSong>> {
         if self.legal_songs.is_empty() {
             self.nav.table_pos.select(None);
-            bail!("No songs to select!");
+            bail!("There are no songs here");
         }
 
         match self.nav.mode {
@@ -139,7 +139,7 @@ impl UiState {
                 self.legal_songs
                     .get(idx)
                     .cloned()
-                    .context("Selection out of range")
+                    .context("No song selected")
             }
             _ => Err(anyhow!("Should not be reachable")),
         }
@@ -250,10 +250,22 @@ impl UiState {
         Ok(())
     }
 
+    /// Numbers past the end go to the last song.
+    pub(crate) fn jump_to_track(&mut self, count: usize) {
+        if let Some(last) = self.legal_songs.len().checked_sub(1) {
+            let idx = count.saturating_sub(1).min(last);
+            self.nav.table_pos.select(Some(idx));
+        }
+    }
+
     pub(crate) fn go_to_track(&mut self, count: usize) -> Result<()> {
         let range = self.legal_songs.len();
         if (count > range) || (count < 1) {
-            bail!("OUT OF RANGE")
+            match range {
+                0 => bail!("There are no songs here"),
+                1 => bail!("There's only 1 song here"),
+                n => bail!("There are only {n} songs here"),
+            }
         }
 
         self.nav.table_pos.select(Some(count - 1));
@@ -364,11 +376,10 @@ impl UiState {
     }
 
     pub fn revert_fullscreen(&mut self) {
-        if matches!(self.get_mode(), Mode::Fullscreen)
-            && let Some(mode) = &self.nav.mode_cached
-        {
-            self.set_mode(mode.to_owned());
-            self.nav.mode_cached = None;
+        if self.is_fullscreen() {
+            self.nav.mode = self.nav.mode_cached.take().unwrap_or_default();
+            // Falls back to the library if the queue ran out in the meantime.
+            self.set_legal_songs();
         }
     }
 }
@@ -382,8 +393,20 @@ impl UiState {
                 Director::Bottom => self.scroll_to_bottom(),
                 _ => self.scroll_tracklist(&director),
             },
+            Pane::Popup => self.scroll_keymap_guide(&director),
             _ => (),
         }
+    }
+
+    /// Scrolls by line, with no cursor. The widget stops it at the last line.
+    fn scroll_keymap_guide(&mut self, director: &Director) {
+        let line = self.popup.selection.selected().unwrap_or(0);
+        self.popup.selection.select(Some(match director {
+            Director::Up(x) => line.saturating_sub(*x),
+            Director::Down(x) => line.saturating_add(*x),
+            Director::Top => 0,
+            Director::Bottom => usize::MAX,
+        }));
     }
 
     fn scroll_tracklist(&mut self, director: &Director) {
@@ -442,14 +465,6 @@ impl UiState {
     fn popup_scroll_up(&mut self) {
         let popup_type = &self.popup.current;
 
-        // The keymap guide scrolls by a raw line offset (no selection cursor,
-        // no wrap); the widget clamps the top end at render.
-        if matches!(popup_type, PopupType::KeymapGuide) {
-            let current = self.popup.selection.selected().unwrap_or(0);
-            self.popup.selection.select(Some(current.saturating_sub(1)));
-            return;
-        }
-
         let list_len = match popup_type {
             PopupType::Settings(_) => self.get_roots().len(),
             PopupType::Playlist(_) => self.playlists.len(),
@@ -473,14 +488,6 @@ impl UiState {
 
     fn popup_scroll_down(&mut self) {
         let popup_type = &self.popup.current;
-
-        // The keymap guide scrolls by a raw line offset (no selection cursor,
-        // no wrap); the widget clamps the bottom end at render.
-        if matches!(popup_type, PopupType::KeymapGuide) {
-            let current = self.popup.selection.selected().unwrap_or(0);
-            self.popup.selection.select(Some(current + 1));
-            return;
-        }
 
         let list_len = match popup_type {
             PopupType::Settings(_) => self.get_roots().len(),

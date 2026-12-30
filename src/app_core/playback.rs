@@ -2,7 +2,7 @@ use crate::{
     app_core::NoctaVox,
     key_handler::{Director, Incrementor, SelectionType},
     library::{SimpleSong, SongDatabase},
-    ui_state::Mode,
+    ui_state::{Flash, Mode},
 };
 use anyhow::Result;
 use rand::seq::SliceRandom;
@@ -181,6 +181,7 @@ impl NoctaVox {
         self.ui
             .playback
             .set_repeat(!self.ui.playback.repeat_is_enabled());
+        self.ui.set_flash(Flash::Repeat);
         self.force_sync();
     }
 }

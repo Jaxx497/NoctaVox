@@ -1,20 +1,25 @@
 use crate::{
-    theme::{Bar, DisplayTheme, fade_edges, paint_cursor, paint_rail},
-    tui::widgets::tracklist::{
-        TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, create_empty_block, create_standard_table,
-        create_table_block, has_header,
-        row::{RowCtx, build_row},
-        scroll_offset, title_lines,
+    theme::{Bar, animation_time, fade_area, fade_edges, paint_cursor},
+    tui::widgets::{
+        empty_message,
+        tracklist::{
+            TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, create_standard_table, create_table_block,
+            has_header, numbers_on_edge,
+            row::{RowCtx, build_row},
+            scroll_offset, title_lines,
+        },
     },
-    ui_state::{LayoutStyle, Mode, Pane, UiState},
+    ui_state::{LayoutStyle, Mode, Pane, Root, RowKind, UiState},
 };
 use ratatui::{
     buffer::Buffer,
-    layout::{Constraint, Margin, Rect},
-    style::Stylize,
-    text::{Line, Text},
+    layout::{Margin, Rect},
+    text::Line,
     widgets::{Row, StatefulWidget, TableState, Widget},
 };
+
+const TRAD_FADE: f32 = 0.6;
+const TRAD_FADE_SONGS: usize = 7;
 
 pub struct SongTable;
 impl StatefulWidget for SongTable {
@@ -28,16 +33,23 @@ impl StatefulWidget for SongTable {
         let focus = matches!(state.get_pane(), Pane::TrackList | Pane::Search);
         let theme = state.theme.get_display_theme(focus);
         let songs = state.get_legal_songs();
-        if songs.is_empty() && matches!(state.get_mode(), Mode::Library | Mode::Queue) {
-            return Widget::render(create_empty_block(theme, ""), area, buf);
-        }
-
         let block = create_table_block(state, theme, area);
         let rows_area = block.inner(area);
         let searching = *state.get_mode() == Mode::Search;
-        if songs.is_empty() && searching {
+        let header = has_header(state, area).then(|| {
+            let room = Rect {
+                y: area.y + 2,
+                height: 2,
+                ..area.inner(Margin::new(4, 0))
+            };
+            (room, title_lines(state, theme, room.width))
+        });
+
+        if songs.is_empty() {
             block.render(area, buf);
-            return empty_search(rows_area, buf, state, theme);
+            draw_header(header, buf);
+            let (message, hint) = empty_text(state);
+            return empty_message(rows_area, buf, theme, &message, hint);
         }
 
         let ctx = RowCtx::new(state, rows_area.width);
@@ -66,15 +78,6 @@ impl StatefulWidget for SongTable {
             .map(|(i, song)| build_row(&ctx, song, i + offset))
             .collect();
 
-        let header = has_header(state, area).then(|| {
-            let room = Rect {
-                y: area.y + 2,
-                height: 2,
-                ..area.inner(Margin::new(4, 0))
-            };
-            (room, title_lines(state, theme, room.width))
-        });
-
         let table = create_standard_table(rows, state, theme, block, rows_area.width);
         state.nav.table_pos.select(Some(sel));
         *state.nav.table_pos.offset_mut() = offset;
@@ -83,11 +86,7 @@ impl StatefulWidget for SongTable {
         // The table scrolls further when the selected row doesn't fully fit.
         let offset = offset + local.offset();
 
-        if let Some((room, lines)) = header {
-            for (line, row) in lines.into_iter().zip(room.rows()) {
-                line.centered().render(row, buf);
-            }
-        }
+        draw_header(header, buf);
 
         let on_list = matches!(state.get_pane(), Pane::TrackList);
         let minimal = state.layout == LayoutStyle::Minimal;
@@ -99,19 +98,28 @@ impl StatefulWidget for SongTable {
         };
         let bar = area.inner(Margin::new(gap, 0));
 
-        let typing = matches!(state.get_pane(), Pane::Search);
-        if tracklist && !theme.has_borders() && (minimal || on_list) && !typing {
-            let ink = (end - offset) as u16 * row_height - (row_height - bar_height) + open;
-            let rail = Rect {
-                x: bar.x,
-                width: 1,
-                height: rows_area.height.min(ink),
-                ..rows_area
-            };
-            paint_rail(buf, rail, theme.rail());
-            fade_edges(buf, rail, bg, offset > 0, end < total);
+        let ink = (total - offset) * row_height as usize - (row_height - bar_height) as usize;
+        let above = offset > 0;
+        let below = ink + open as usize > rows_area.height as usize;
+        if !trad_rows {
+            fade_edges(buf, rows_area, bg, above, below);
+        } else if end - offset >= TRAD_FADE_SONGS {
+            // Tall rows fade a whole song at a time.
+            let last = (end - offset - 1) as u16 * row_height;
+            for (_, y) in [(above, 0), (below, last)]
+                .into_iter()
+                .filter(|(on, _)| *on)
+            {
+                let song = Rect {
+                    y: rows_area.y + y,
+                    height: bar_height,
+                    ..rows_area
+                };
+                fade_area(buf, song.intersection(rows_area), bg, TRAD_FADE);
+            }
         }
 
+        let typing = matches!(state.get_pane(), Pane::Search);
         for &i in state.get_multi_select_indices() {
             if !(offset..end).contains(&i) || (on_list && i == sel) {
                 continue; // off screen, or the cursor's own row
@@ -137,35 +145,43 @@ impl StatefulWidget for SongTable {
                 return Bar::SELECTION.paint(buf, bar, theme.cursor_preview_bg(), bg, None);
             }
 
-            paint_cursor(
-                buf,
-                bar,
-                match cursor_on_marked(state) {
-                    true => theme.cursor_on_marked_bg(),
-                    false => theme.cursor_bg(),
-                },
-                bg,
-                theme.accent,
-                true,
-            );
+            let from = match cursor_on_marked(state) {
+                true => theme.cursor_on_marked_bg(),
+                false => theme.cursor_bg(),
+            };
+            match numbers_on_edge(state, theme) {
+                true => Bar::SELECTION.paint(buf, bar, from, bg, Some(animation_time())),
+                false => paint_cursor(buf, bar, from, bg, theme.accent, true),
+            }
         }
     }
 }
 
-fn empty_search(area: Rect, buf: &mut Buffer, state: &UiState, theme: &DisplayTheme) {
-    let (title, hint) = match state.search.is_ready() {
-        true => (
-            format!("No songs match “{}”", state.search.get()),
-            "esc  close",
-        ),
-        false => ("Search your library".to_string(), "title, artist or album"),
+fn draw_header(header: Option<(Rect, [Line; 2])>, buf: &mut Buffer) {
+    let Some((room, lines)) = header else { return };
+    for (line, row) in lines.into_iter().zip(room.rows()) {
+        line.centered().render(row, buf);
+    }
+}
+
+fn empty_text(state: &UiState) -> (String, &'static str) {
+    let (message, hint) = match state.selected_row().map(|r| &r.kind) {
+        _ if *state.get_mode() == Mode::Search => match state.search.is_ready() {
+            true => return (format!("No songs match “{}”", state.search.get()), ""),
+            false => ("Search your library", "title, artist or album"),
+        },
+        _ if state.library().songs.is_empty() => match state.get_roots().is_empty() {
+            true => ("No music folders yet", "press ` to add one"),
+            false => ("No songs found", "press f5 to rescan your folders"),
+        },
+        Some(RowKind::Playlist(_)) => ("This playlist is empty", "press a on a song to add it"),
+        Some(RowKind::Category(Root::Playlist)) => match state.playlists.is_empty() {
+            true => ("No playlists yet", "press c to create one"),
+            false => ("Your playlists are empty", "press a on a song to add it"),
+        },
+        _ => ("No songs here", ""),
     };
-    let message = Text::from(vec![
-        Line::from(title).fg(theme.text_primary),
-        Line::from(hint).fg(theme.text_muted_lit()),
-    ]);
-    let area = area.centered_vertically(Constraint::Length(2));
-    message.centered().render(area, buf);
+    (message.to_string(), hint)
 }
 
 pub(super) fn cursor_on_marked(state: &UiState) -> bool {

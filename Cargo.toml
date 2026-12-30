@@ -12,27 +12,27 @@ categories = ["multimedia::audio", "command-line-utilities"]
 readme = "README.md"
 
 [dependencies]
-anyhow = "1.0.104"
-clap = { version = "4.6.6", features = ["derive"] }
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
 crossbeam-channel = "0.5.17"
-dirs = "6.0.0"
-indexmap = "2.14.2"
+dirs = "7.0.0"
+indexmap = "2.15.0"
 nohash-hasher = "0.2.0"
-rand = "0.10.2"
+rand = "0.10.5"
 ratatui = { version = "0.30.2" }
-ratatui-textarea = "0.9.2"
+ratatui-textarea = "0.9.5"
 rayon = "1.12.0"
-rusqlite = { version = "0.40.2", features = ["bundled"] }
-serde = { version = "1.0.229", features = ["derive"]}
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"]}
 spectrum-analyzer = "1.8.0"
 symphonia = {version = "0.6.1", features = ["aac", "aiff", "alac", "mp3", "isomp4"]}
-toml = "1.1.3"
+toml = "1.2.3"
 walkdir = "2.5.0"
-unicode-normalization = "0.1.25"
-unicode-width = "0.2.2"
-voxio = { path = "../voxio/", version = "0.2.4", features = ["waveform"] }
+unicode-normalization = "0.1.26"
+unicode-width = "0.2.3"
+voxio = { path = "../voxio/", version = "0.2.5", features = ["waveform"] }
 souvlaki = "0.7"
-xxhash-rust = { version = "0.8.18", features = ["xxh3"] }
+xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [

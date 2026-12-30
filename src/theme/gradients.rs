@@ -3,7 +3,7 @@ use ratatui::style::Color;
 use std::sync::Arc;
 
 use crate::theme::{
-    ProgressGradientRaw, color_utils::get_gradient_color, fade_color, theme_utils::parse_color,
+    ProgressGradientRaw, color_utils::get_gradient_color, fade_into, theme_utils::parse_color,
 };
 
 #[derive(Clone)]
@@ -76,6 +76,7 @@ impl InactiveGradient {
         position: f32,
         time: f32,
         speed: f32,
+        bg: Color,
         dark: bool,
         amp: f32,
         played: &ProgressGradient,
@@ -85,19 +86,19 @@ impl InactiveGradient {
             InactiveGradient::Gradient(g) => get_gradient_color(g, position, time * speed),
             InactiveGradient::Dimmed => {
                 let brightness = match played {
-                    ProgressGradient::Static(_) => 0.4,
-                    ProgressGradient::Gradient(g) if g.len() == 1 => 0.4,
-                    _ => 0.12 + (amp * 0.4),
+                    ProgressGradient::Static(_) => 0.3,
+                    ProgressGradient::Gradient(g) if g.len() == 1 => 0.3,
+                    _ => 0.18 + (amp * 0.28),
                 };
-                fade_color(dark, played.color_at(position, time, speed), brightness)
+                fade_into(bg, dark, played.color_at(position, time, speed), brightness)
             }
             InactiveGradient::Still => {
                 let brightness = match played {
-                    ProgressGradient::Static(_) => 0.4,
-                    ProgressGradient::Gradient(g) if g.len() == 1 => 0.4,
-                    _ => 0.12 + (amp * 0.4),
+                    ProgressGradient::Static(_) => 0.3,
+                    ProgressGradient::Gradient(g) if g.len() == 1 => 0.3,
+                    _ => 0.18 + (amp * 0.28),
                 };
-                fade_color(dark, played.color_at(position, 0.0, speed), brightness)
+                fade_into(bg, dark, played.color_at(position, 0.0, speed), brightness)
             }
         }
     }

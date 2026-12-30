@@ -28,7 +28,7 @@ impl UiState {
                 false => self.nav.multi_select.insert(song_idx),
             };
         } else {
-            let end = (song_idx + count).min(self.legal_songs.len());
+            let end = (song_idx + count).min(self.legal_songs.len().saturating_sub(1));
 
             let all_selected = (song_idx..=end).all(|x| self.nav.multi_select.contains(&x));
 
@@ -105,7 +105,7 @@ impl UiState {
         let ps_id = playlist
             .tracklist
             .get(song_idx)
-            .ok_or_else(|| anyhow!("Invalid song selection!"))?
+            .ok_or_else(|| anyhow!("No song selected"))?
             .id;
 
         self.db_worker.remove_from_playlist(vec![ps_id])?;
@@ -145,7 +145,7 @@ impl UiState {
         let playlist = self
             .playlists
             .get_mut(&playlist_id)
-            .ok_or_else(|| anyhow!("Failed to return playlist"))?;
+            .ok_or_else(|| anyhow!("Playlist not found"))?;
 
         // Remove indicies in reverse order
         for &idx in indicies.iter().rev() {

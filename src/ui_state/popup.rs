@@ -48,7 +48,7 @@ impl PopupState {
             }
             PopupType::Settings(SettingsMode::AddRoot) => {
                 self.input
-                    .set_placeholder_text(" Enter path to directory: ");
+                    .set_placeholder_text(" C:\\Music or ~/music/albums ");
                 self.input.clear();
             }
 

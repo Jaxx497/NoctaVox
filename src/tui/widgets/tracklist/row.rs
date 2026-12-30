@@ -1,8 +1,10 @@
 use crate::{
     DurationStyle, SimpleSong,
     library::{Album, SongInfo},
-    theme::{DisplayTheme, ThemeIcons, fade_color},
-    tui::widgets::tracklist::{DURATION_SPACING, TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN, search_columns},
+    theme::{DisplayTheme, ThemeIcons, fade_color, fade_out},
+    tui::widgets::tracklist::{
+        DURATION_SPACING, TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN, column_widths, search_columns,
+    },
     ui_state::{LayoutStyle, MatchSpans, Mode, Pane, UiState},
 };
 use ratatui::{
@@ -57,7 +59,7 @@ impl RowPalette {
             secondary: t.text_secondary,
             artist: t.text_secondary,
             accent: t.accent,
-            muted: t.text_muted_lit(),
+            muted: t.text_muted_lit,
             hit: t.accent,
             search_title: primary,
             search_meta: t.text_secondary,
@@ -76,6 +78,7 @@ pub struct RowCtx<'a> {
     pub palette_base: RowPalette,
     pub palette_selected: RowPalette,
     pub width: u16,
+    pub columns: Vec<u16>,
 }
 
 impl<'a> RowCtx<'a> {
@@ -94,7 +97,28 @@ impl<'a> RowCtx<'a> {
             palette_base: RowPalette::base(theme),
             palette_selected: RowPalette::marked(theme),
             width,
+            columns: column_widths(state, width),
         }
+    }
+
+    /// Long names fade out at the edge of their column.
+    fn name(
+        &self,
+        name: &str,
+        color: Color,
+        modifier: Modifier,
+        room: usize,
+    ) -> Vec<Span<'static>> {
+        let bg = match self.layout {
+            LayoutStyle::Traditional => self.theme.bg,
+            LayoutStyle::Minimal => self.theme.bg_global,
+        };
+        let name = Span::raw(name.to_string()).fg(color).add_modifier(modifier);
+        fade_out(name, room, bg, self.theme.dark)
+    }
+
+    fn room(&self, column: usize) -> usize {
+        self.columns.get(column).copied().unwrap_or(0) as usize
     }
 }
 
@@ -112,18 +136,17 @@ impl CellFactory {
         Cell::from(Line::from(number).fg(p.accent).right_aligned())
     }
 
-    pub fn trad_cell_main(song: &Arc<SimpleSong>, p: &RowPalette) -> Cell<'static> {
-        let title_line = Line::from_iter([
-            Span::raw(song.get_title().to_string())
-                .fg(p.primary)
-                .add_modifier(p.title_mod),
-            Span::raw(" "),
-            Span::raw(song.filetype.as_str_label()).fg(p.muted),
-        ]);
+    pub fn trad_cell_main(ctx: &RowCtx, song: &Arc<SimpleSong>, p: &RowPalette) -> Cell<'static> {
+        let room = ctx.room(1);
+        let label = song.filetype.as_str_label();
+        let title_room = room.saturating_sub(label.width() + 1);
 
-        let artist_line = Line::from(Span::raw(song.get_artist().to_string()).fg(p.artist));
+        let mut title = ctx.name(song.get_title(), p.primary, p.title_mod, title_room);
+        title.push(Span::raw(" "));
+        title.push(Span::raw(label).fg(p.muted));
+        let artist = ctx.name(song.get_artist(), p.artist, Modifier::empty(), room);
 
-        Cell::from(Text::from(vec![title_line, artist_line]))
+        Cell::from(Text::from(vec![Line::from(title), Line::from(artist)]))
     }
 
     pub fn trad_cell_duration(
@@ -224,7 +247,7 @@ fn standard_tracklist(
     p: &RowPalette,
 ) -> Row<'static> {
     let index = CellFactory::trad_cell_gutter(ctx, s, idx, p);
-    let left = CellFactory::trad_cell_main(s, p);
+    let left = CellFactory::trad_cell_main(ctx, s, p);
     let right = CellFactory::trad_cell_duration(ctx, s, DurationStyle::Clean, p);
 
     Row::new([index, left, right])
@@ -244,22 +267,22 @@ fn minimal_tracklist(
         )
         .right_aligned(),
     )
-    .fg(fade_color(ctx.theme.dark, p.accent, 0.7));
+    .fg(p.accent);
     let symbol = CellFactory::status_cell(ctx, s).fg(p.secondary);
-    let title = Cell::from(s.get_title().to_string())
-        .fg(p.primary)
-        .add_modifier(p.title_mod);
+    let title = ctx.name(s.get_title(), p.primary, p.title_mod, ctx.room(1));
+    let title = Cell::from(Line::from(title));
     let duration = CellFactory::duration_cell(s, DurationStyle::Clean).fg(p.muted);
 
     Row::new([idx, title, symbol, duration])
 }
 
 fn power(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static> {
-    let title_col = Cell::from(s.get_title().to_string())
-        .fg(p.search_title)
-        .add_modifier(p.title_mod);
-    let artist_col = Cell::from(s.get_artist().to_string()).fg(p.search_meta);
-    let album_col = Cell::from(s.get_album().to_string()).fg(p.search_meta);
+    let column = |i, name: &str, color, modifier| {
+        Cell::from(Line::from(ctx.name(name, color, modifier, ctx.room(i))))
+    };
+    let title_col = column(0, s.get_title(), p.search_title, p.title_mod);
+    let artist_col = column(1, s.get_artist(), p.search_meta, Modifier::empty());
+    let album_col = column(2, s.get_album(), p.search_meta, Modifier::empty());
 
     match ctx.layout {
         LayoutStyle::Traditional => {
@@ -284,7 +307,7 @@ fn trad_result(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static
         let album_room = room.saturating_sub(artist.width().min(artist_room) + 3);
         details.extend(hits.spans(artist, |m| &m.artist, p.artist, artist_room));
         details.push(" · ".fg(ctx.theme.text_muted));
-        details.extend(hits.spans(album, |m| &m.album, ctx.theme.text_muted_lit(), album_room));
+        details.extend(hits.spans(album, |m| &m.album, ctx.theme.text_muted_lit, album_room));
     }
 
     let title = Line::from(hits.spans(s.get_title(), |m| &m.title, p.primary, room))
@@ -306,7 +329,7 @@ fn minimal_result(
 ) -> Row<'static> {
     let hits = Hits::new(ctx, s, p);
     let [title_room, artist_room] = search_columns(ctx.width).map(usize::from);
-    let grey = ctx.theme.text_muted_lit();
+    let grey = ctx.theme.text_muted_lit;
     let artist = if cursor { p.artist } else { grey };
 
     let mut title = vec![

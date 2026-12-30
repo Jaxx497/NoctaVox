@@ -1,21 +1,57 @@
 # CHANGELOG
 
-## Unreleaed
+## Unreleased
+
+
+### Added:
+- *(media controls)* Now supports jumping to position in song
+- *(example themes)* Added many new example themes
+
 
 ### Changed:
-  - *(fullscreen)* full screen displays are uniform
-  - *(history)* Fixed edge case where songs would be ignored/poorly ordered
-  - *(media controls)* fixed bug with backwards seek
-  - *(multi-select)* Cleaner highlights
-  - *(queue)* Goes back to library view when queue empties
-  - *(search)* Use rayon on search for faster filtering on large libraries
-  - *(sidebar)* better allocation management on sidebar display
-  - *(themes)* Borders are now toggleable elements
-  - *(theme scripts)* Fix install path on Apple systems
-  - *(ui- cursor)* Selection bar is more subtle
-  - *(ui- sidebar)* Sidebar fades near edges
-  - *(ui- minimal)* Cleaner design
-  - *(ui- minimal)* Streamlined alignments & spacing
+- *(database)* bumped rusqlite to 0.44.0, higher sqlite version
+- *(errors)* clearer error messages
+- *(history)* fixed edge case where songs would be ignored/poorly ordered
+- *(media controls)* fixed bug with backwards seek command
+- *(library)* faster scanning
+- *(queue)* goes back to library view when queue empties
+- *(search)* nv now uses rayon on search for faster filtering
+- *(search)* new search algorithm, faster, and more stable on large libraries
+- *(search)* search results are better ordered
+- *(sidebar)* better allocation management on sidebar display
+- *(theme scripts)* fix install path on apple systems
+- *(voxio)* version bumped
+    - better webm seeking support
+    - less pops when playing a song from stopped state
+- *(docs)* updated theme docs
+- *(deps)* bumped deps
+
+
+### FRONT END REWORK:
+
+> [!NOTE]
+> Much of the UI has been re-written. The general layout is the same, but the
+styling is cleaner. This affects the traditional view, minimal mode, fullscreen
+mode, and the popups. A number of new themes have been added to the
+`theme_examples` folder.
+- *(themes)* **borders are now toggleable elements** (with `b`)
+- *(cursor)* uniform cursor across the app
+- *(fullscreen)* cleaner design
+- *(minimal)* cleaner design
+- *(minimal)* streamlined alignments & spacing
+- *(multi-select)* cleaner highlights
+- *(player)* redesigned widget layout
+- *(popups)* better popup styling
+- *(sidebar & tracklist)* fade text near edges
+- *(search)* cleaner search results (traditional & minimal)
+- *(textbox)* new text box styling
+- *(selection)* selection bar is more subtle
+
+### Removed:
+
+- *(keymap hints)*- on all panes except popups
+- *(themes)* `borders.display` no longer read by theme file (ignored in old files)
+- *(themes)* unsatisfactory themes from `theme_examples`
 
 ## [0.3.5] - Shimmers & bug fixes
 > #### **2026-09-16**

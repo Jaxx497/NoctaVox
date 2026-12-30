@@ -1,191 +1,56 @@
 use crate::{
     strip_win_prefix,
+    tui::widgets::{
+        empty_message,
+        popup::{popup_confirm, popup_frame, popup_input, popup_list},
+    },
     ui_state::{SettingsMode, UiState},
 };
-use ratatui::{
-    layout::{Constraint, Layout},
-    style::{Style, Stylize},
-    text::{Line, Text},
-    widgets::{
-        Block, BorderType, HighlightSpacing, List, Padding, Paragraph, StatefulWidget, Widget, Wrap,
-    },
-};
+use ratatui::{buffer::Buffer, layout::Rect, widgets::StatefulWidget};
 
 pub struct RootManager;
 impl StatefulWidget for RootManager {
     type State = UiState;
 
-    fn render(
-        self,
-        area: ratatui::prelude::Rect,
-        buf: &mut ratatui::prelude::Buffer,
-        state: &mut Self::State,
-    ) {
-        let settings_mode = state.get_settings_mode();
+    fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         let theme = state.theme.get_display_theme(true);
+        let roots = state.get_roots();
+        let mut names = roots.iter().map(|r| strip_win_prefix(r).to_string());
 
-        let padding_h = (area.height as f32 * 0.2) as u16;
-        let padding_w = (area.width as f32 * 0.2) as u16;
-
-        let title = match settings_mode {
-            Some(SettingsMode::ViewRoots) => " Settings - Music Library Roots ",
-            Some(SettingsMode::AddRoot) => " Add New Root Directory ",
-            Some(SettingsMode::RemoveRoot) => " Remove Root Directory ",
-            None => return,
-        };
-
-        let block = Block::bordered()
-            .border_type(theme.border_type)
-            .border_style(theme.border)
-            .title(title)
-            .title_bottom(get_keymaps(settings_mode))
-            .title_alignment(ratatui::layout::Alignment::Center)
-            .padding(Padding {
-                left: padding_w,
-                right: padding_w,
-                top: padding_h,
-                bottom: 0,
-            })
-            .bg(theme.bg);
-
-        let inner = block.inner(area);
-        block.render(area, buf);
-
-        match settings_mode {
-            Some(SettingsMode::ViewRoots) => render_roots_list(inner, buf, state),
-            Some(SettingsMode::AddRoot) => render_add_root(inner, buf, state),
-            Some(SettingsMode::RemoveRoot) => render_remove_root(inner, buf, state),
+        match state.get_settings_mode() {
+            Some(SettingsMode::ViewRoots) if roots.is_empty() => {
+                let hints = [("a", "add"), ("esc", "close")];
+                let inner = popup_frame(area, buf, theme, "Music Folders", &hints, (36, 4));
+                empty_message(
+                    inner,
+                    buf,
+                    theme,
+                    "No music folders yet",
+                    "press a to add one",
+                );
+            }
+            Some(SettingsMode::ViewRoots) => {
+                let hints = [("a", "add"), ("d", "remove"), ("esc", "close")];
+                let list = names.collect();
+                let selection = &mut state.popup.selection;
+                popup_list(area, buf, theme, "Music Folders", &hints, list, selection);
+            }
+            Some(SettingsMode::AddRoot) => {
+                let hints = [("enter", "add"), ("esc", "back")];
+                let label = "Path to a folder with music in it".into();
+                let text = (label, 56);
+                let input = &mut state.popup.input;
+                popup_input(area, buf, theme, "Add Folder", &hints, text, input);
+            }
+            Some(SettingsMode::RemoveRoot) => {
+                let hints = [("enter", "remove"), ("esc", "back")];
+                let selected = state.popup.selection.selected().unwrap_or(0);
+                let name = names.nth(selected).unwrap_or_default();
+                let note = "Its songs will be removed from your library.";
+                let text = ("Remove this folder?", name.as_str(), note);
+                popup_confirm(area, buf, theme, "Remove Folder", &hints, text);
+            }
             None => (),
         }
     }
-}
-
-fn get_keymaps(mode: Option<&SettingsMode>) -> &'static str {
-    if let Some(m) = mode {
-        match m {
-            SettingsMode::ViewRoots => " [a]dd / [d]elete / [Esc] close ",
-            SettingsMode::AddRoot => " [Enter] confirm / [Esc] cancel ",
-            SettingsMode::RemoveRoot => " [Enter] confirm / [Esc] cancel ",
-        }
-    } else {
-        unreachable!()
-    }
-}
-
-fn render_roots_list(
-    area: ratatui::prelude::Rect,
-    buf: &mut ratatui::prelude::Buffer,
-    state: &mut UiState,
-) {
-    let roots = state.get_roots();
-    let theme = state.theme.get_display_theme(true);
-
-    if roots.is_empty() {
-        Paragraph::new("No music library configured.\nPress 'a' to add a parent directory.")
-            .wrap(Wrap { trim: true })
-            .centered()
-            .render(area, buf);
-        return;
-    }
-
-    let items: Vec<Line> = roots
-        .iter()
-        .map(|r| {
-            let root = strip_win_prefix(r);
-            Line::from(root)
-        })
-        .collect();
-
-    let selector = state.theme.icons().selector.to_string();
-
-    let list = List::new(items)
-        .fg(state.theme.active.text_muted)
-        .highlight_symbol(selector)
-        .highlight_style(Style::new().fg(theme.accent))
-        .highlight_spacing(HighlightSpacing::Always);
-
-    ratatui::prelude::StatefulWidget::render(list, area, buf, &mut state.popup.selection);
-}
-
-fn render_add_root(
-    area: ratatui::prelude::Rect,
-    buf: &mut ratatui::prelude::Buffer,
-    state: &mut UiState,
-) {
-    let chunks = Layout::vertical([
-        Constraint::Max(3),
-        Constraint::Length(3),
-        Constraint::Fill(1),
-    ])
-    .split(area);
-
-    Paragraph::new("Enter the path to a directory containing music files:")
-        .fg(state.theme.active.accent)
-        .wrap(Wrap { trim: true })
-        .render(chunks[0], buf);
-
-    let theme = state.theme.get_display_theme(true);
-
-    state.popup.input.set_block(
-        Block::bordered()
-            .border_type(BorderType::Rounded)
-            .fg(theme.accent)
-            .padding(Padding {
-                left: 1,
-                right: 1,
-                top: 0,
-                bottom: 0,
-            }),
-    );
-
-    state
-        .popup
-        .input
-        .set_style(Style::new().fg(theme.text_primary));
-
-    state.popup.input.render(chunks[1], buf);
-
-    let example = Paragraph::new("Ex: C:\\Music or ~/music/albums")
-        .fg(theme.text_muted)
-        .centered();
-    example.render(chunks[2], buf);
-}
-
-fn render_remove_root(
-    area: ratatui::prelude::Rect,
-    buf: &mut ratatui::prelude::Buffer,
-    state: &UiState,
-) {
-    let theme = state.theme.get_display_theme(true);
-    let roots = state.get_roots();
-
-    if roots.is_empty() {
-        Paragraph::new("No root selected")
-            .centered()
-            .render(area, buf);
-        return;
-    }
-    let selected_root = &roots[state
-        .popup
-        .selection
-        .selected()
-        .expect("Could not obtain roots")];
-    let selected_root = strip_win_prefix(selected_root);
-
-    let text = Text::from_iter([
-        Line::from("Are you sure you want to delete:"),
-        Line::default(),
-        selected_root.fg(theme.accent).into(),
-        Line::default(),
-        "This will remove all songs from this directory from your library."
-            .fg(theme.text_muted)
-            .into(),
-    ]);
-
-    let warning = Paragraph::new(text)
-        .wrap(Wrap { trim: true })
-        .centered()
-        .fg(theme.text_secondary);
-
-    warning.render(area, buf);
 }

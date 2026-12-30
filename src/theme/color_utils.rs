@@ -46,6 +46,14 @@ pub fn fade_color(is_dark: bool, color: Color, factor: f32) -> Color {
     }
 }
 
+/// Fades into the surface behind the color, or to black or white if that's transparent.
+pub fn fade_into(bg: Color, is_dark: bool, color: Color, factor: f32) -> Color {
+    match (bg, color) {
+        (Color::Rgb(..), Color::Rgb(..)) => interpolate_color(bg, color, factor),
+        _ => fade_color(is_dark, color, factor),
+    }
+}
+
 pub(crate) fn scale_color(color: Color, factor: f32) -> Color {
     match color {
         Color::Rgb(r, g, b) => Color::Rgb(

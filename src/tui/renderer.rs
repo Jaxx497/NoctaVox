@@ -1,10 +1,14 @@
-use super::{LayoutTraditional, Progress, SearchBar, SideBar, widgets::SongTable};
+use super::{LayoutTraditional, SearchBar, SideBar, widgets::SongTable};
 use crate::{
     UiState,
     tui::{
         layout_minimal::LayoutMinimal,
         render_bg,
-        widgets::{BreadCrumbs, BufferLine, PopupManager},
+        widgets::{
+            BreadCrumbs, PopupManager, render_fullscreen as player_fullscreen,
+            render_minimal as player_minimal, render_status,
+            render_traditional as player_traditional,
+        },
     },
     ui_state::{LayoutStyle, Pane},
 };
@@ -14,17 +18,14 @@ pub fn render(f: &mut Frame, state: &mut UiState) {
     let area = f.area();
 
     if state.is_fullscreen() {
-        let bf_area = get_bufferline_area(area);
-        Progress.render(area, f.buffer_mut(), state);
-        BufferLine.render(bf_area, f.buffer_mut(), state);
-
-        return;
+        render_bg(state, f);
+        player_fullscreen(area, f.buffer_mut(), state);
+    } else {
+        match state.layout {
+            LayoutStyle::Traditional => render_traditional(area, f, state),
+            LayoutStyle::Minimal => render_minimal(area, f, state),
+        };
     }
-
-    match state.layout {
-        LayoutStyle::Traditional => render_traditional(area, f, state),
-        LayoutStyle::Minimal => render_minimal(area, f, state),
-    };
 
     if state.popup.is_open() {
         PopupManager.render(f.area(), f.buffer_mut(), state);
@@ -35,7 +36,6 @@ fn render_minimal(area: Rect, f: &mut Frame, state: &mut UiState) {
     let layout = LayoutMinimal::new(area, state);
 
     render_bg(state, f);
-    let bf_area = get_bufferline_area(area);
 
     BreadCrumbs.render(layout.bread_crumbs, f.buffer_mut(), state);
     SearchBar.render(layout.search_bar, f.buffer_mut(), state);
@@ -50,30 +50,23 @@ fn render_minimal(area: Rect, f: &mut Frame, state: &mut UiState) {
         _ => SongTable.render(layout.content, f.buffer_mut(), state),
     }
 
-    Progress.render(layout.widget, f.buffer_mut(), state);
-    BufferLine.render(bf_area, f.buffer_mut(), state);
+    match state.metrics.is_active() {
+        true => player_minimal(layout.wave, layout.song, f.buffer_mut(), state),
+        false => render_status(area, f.buffer_mut(), state),
+    }
 }
 
 fn render_traditional(area: Rect, f: &mut Frame, state: &mut UiState) {
     let layout = LayoutTraditional::new(area, state);
 
-    let bf_area = get_bufferline_area(area);
     render_bg(state, f);
 
     SearchBar.render(layout.search_bar, f.buffer_mut(), state);
     SideBar.render(layout.sidebar, f.buffer_mut(), state);
     SongTable.render(layout.song_window, f.buffer_mut(), state);
 
-    if state.metrics.is_active() || state.library_refresh.is_some() {
-        Progress.render(layout.widget, f.buffer_mut(), state);
-        BufferLine.render(bf_area, f.buffer_mut(), state);
-    }
-}
-
-fn get_bufferline_area(area: Rect) -> Rect {
-    Rect {
-        y: area.bottom().saturating_sub(1),
-        height: 1,
-        ..area
+    match state.metrics.is_active() {
+        true => player_traditional(layout.widget, f.buffer_mut(), state),
+        false => render_status(area, f.buffer_mut(), state),
     }
 }

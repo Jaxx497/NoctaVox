@@ -1,11 +1,14 @@
+use crate::ui_state::Pane;
+
 pub struct HelpKey {
-    /// Shown in the guide, e.g. `"<n>, <shift+N>"`.
     pub label: &'static str,
     pub desc: &'static str,
 }
 
 pub struct HelpSection {
     pub title: &'static str,
+    /// The pane these keys belong to, or none if they work everywhere.
+    pub pane: Option<Pane>,
     pub keys: &'static [HelpKey],
 }
 
@@ -15,115 +18,111 @@ const fn key(label: &'static str, desc: &'static str) -> HelpKey {
 
 const HELP: &[HelpSection] = &[
     HelpSection {
-        title: "Global",
+        title: "Songs",
+        pane: Some(Pane::TrackList),
         keys: &[
-            key("<space>", "Play / pause"),
-            key("<control+s>", "Stop"),
-            key("<n>, <shift+N>", "Seek forward (small / large)"),
-            key("<p>, <shift+P>", "Seek back (small / large)"),
-            key("<control+n>, <control+p>", "Play next / previous"),
-            key("<control+r>", "Toggle repeat"),
-            key("< / >", "Search"),
-            key("<m>", "Toggle minimal mode"),
-            key("<b>", "Toggle borders"),
-            key("<f>", "Fullscreen visualizer"),
-            key("< = >", "Jump to now playing"),
-            key("<j>, <k>, <up>, <down>", "Scroll"),
-            key("<d>, <u>", "Half-page down / up"),
-            key("<control+a>", "Go to album view"),
-            key("< ` >, < ~ >", "Access root settings"),
-            key("< + >, < - >", "Adjust volume up/down"),
-            key("<control+u>, <f5>", "Rescan library"),
-            key("<control+t>, <control+q>", "Playlists / Queue view"),
-            key("<shift+D>, <shift+U>", "Page down / up"),
-            key("<shift+G>", "Jump to bottom"),
-            key("<[>, <]>", "Shrink / grow sidebar"),
-            key("<{>, <}>", "Toggle waveform smoothness"),
-            key("<w>", "Cycle progress display"),
-            key(
-                "<shift+W/O/S/B>",
-                "Waveform / Oscilloscope / Spectrum / Bar",
-            ),
-            key("<shift+C>", "Theme picker"),
-            key("< , >, < . > ", "Cycle theme"),
-            key("<f6>", "Reload themes from disk"),
-            key("< \\ >", "Statistics"),
-            key("<esc>", "Clear selection / reset"),
-            key("<backspace>", "Clear key count"),
-            key("<control+c>", "Quit"),
-            key("<?>", "Help page"),
+            key("enter", "play"),
+            key("q  Q", "queue / queue all"),
+            key("a", "add to playlist"),
+            key("aa", "add to the last playlist"),
+            key("v  V", "select / select all"),
+            key("ctrl+v", "clear selection"),
+            key("s", "queue selection shuffled"),
+            key("", "in the queue: shuffle it"),
+            key("x", "remove (playlist, queue)"),
+            key("J  K", "move down / up"),
+            key("ctrl+a", "go to the song's album"),
+            key("h  tab", "back to the library"),
         ],
     },
     HelpSection {
-        title: "Track List",
+        title: "Library",
+        pane: Some(Pane::SideBar),
         keys: &[
-            key("<enter>", "Play Selected"),
-            key("<q>", "Queue track"),
-            key("<a>", "Add to playlist"),
-            key("<a+a>", "Add to last appended playlist"),
-            key("<control+a>", "Go to album"),
-            key("<v>", "Toggle multi-select"),
-            key("<control+v>", "Clear multi-select"),
-            key("<shift+V>", "Select all"),
-            key("<g> / <G>", "Go to <top> / <bottom>"),
-            key("<# + g>", "Go to track at line # (e.g. 7g)"),
-            key("<h>, <left>, <tab>", "Back to sidebar"),
-            key("<x>", "Remove (playlist / queue)"),
-            key(
-                "<shift+K>, <shift+J>",
-                "Move item up / down (playlist / queue)",
-            ),
-            key("<shift+Q>", "Queue all"),
-            key("<s>", "Shuffle queue (queue mode)"),
-            key("<control+h>, <control+l>", "Sort columns (search)"),
-        ],
-    },
-    HelpSection {
-        title: "Sidebar",
-        keys: &[
-            key("<enter>", "Toggle (headers) / Open (leaves)"),
-            key("<l>, <right>", "Expand header / open track pane"),
-            key("<h>, <left>", "Collapse (self or parent)"),
-            key("<L>", "Expand everything"),
-            key("<q>", "Queue selection"),
-            key("<s>", "Queue and shuffle selection"),
-            key("<g>, <G>", "Jump to <top> / <bottom>"),
-            key("<control+h>, <control+left>", "Sort albums (prev)"),
-            key("<control+l>, <control+right>", "Sort albums (next)"),
-            key("<c>", "Create playlist"),
-            key("<r>", "Rename playlist (playlist row)"),
-            key("<x>", "Delete playlist (playlist row)"),
+            key("enter", "open or fold"),
+            key("l  h", "open / fold"),
+            key("L", "unfold everything"),
+            key("q  s", "queue / queue shuffled"),
+            key("ctrl+h  ctrl+l", "change sorting"),
+            key("c", "create playlist"),
+            key("r  x", "rename / delete playlist"),
         ],
     },
     HelpSection {
         title: "Search",
+        pane: None,
         keys: &[
-            key("(type)", "Filter results"),
-            key("<enter>, <tab>", "Run search"),
-            key("<esc>", "Exit search"),
+            key("enter", "browse results"),
+            key("ctrl+h  ctrl+l", "change sorting"),
+            key("esc", "close"),
+        ],
+    },
+    HelpSection {
+        title: "Playback",
+        pane: None,
+        keys: &[
+            key("space", "play / pause"),
+            key("n  p", "seek forward / back"),
+            key("N  P", "seek further"),
+            key("ctrl+n  ctrl+p", "next / previous song"),
+            key("ctrl+s", "stop and clear the queue"),
+            key("ctrl+r", "repeat"),
+            key("+  -", "volume"),
+        ],
+    },
+    HelpSection {
+        title: "Moving around",
+        pane: None,
+        keys: &[
+            key("j  k", "down / up"),
+            key("d  u", "5 rows"),
+            key("D  U", "50 rows"),
+            key("g  G", "top / bottom"),
+            key("7g  5j  3v", "go to 7, move 5, select 3"),
+            key("=", "now playing"),
+        ],
+    },
+    HelpSection {
+        title: "Views",
+        pane: None,
+        keys: &[
+            key("/", "search"),
+            key("ctrl+q", "queue"),
+            key("ctrl+t", "playlists"),
+            key("f", "fullscreen"),
+            key("m", "minimal mode"),
+            key("\\", "statistics"),
+            key("`", "music folders"),
+        ],
+    },
+    HelpSection {
+        title: "Look",
+        pane: None,
+        keys: &[
+            key("w", "next visualizer"),
+            key("W O S B", "wave, scope, spectrum, bar"),
+            key("{  }", "waveform smoothness"),
+            key("[  ]", "sidebar width"),
+            key("b", "borders"),
+            key("<  >", "previous / next theme"),
+            key("C", "pick a theme"),
+            key("f6", "reload themes"),
+        ],
+    },
+    HelpSection {
+        title: "App",
+        pane: None,
+        keys: &[
+            key("f5", "rescan library"),
+            key("esc", "clear selection and search"),
+            key("ctrl+c", "quit"),
         ],
     },
 ];
 
-/// One rendered line of the guide. Sections are separated by a `Blank`.
-pub enum HelpRow {
-    Blank,
-    Header(&'static str),
-    Key(&'static HelpKey),
-}
-
-/// The flattened rows the guide renders (section headers, keys, and blank
-/// separators), in display order.
-pub fn help_rows() -> Vec<HelpRow> {
-    let mut rows = Vec::new();
-    for (i, section) in HELP.iter().enumerate() {
-        if i > 0 {
-            rows.push(HelpRow::Blank);
-        }
-        rows.push(HelpRow::Header(section.title));
-        for key in section.keys {
-            rows.push(HelpRow::Key(key));
-        }
-    }
-    rows
+/// Every section, starting with the pane the guide was opened from.
+pub fn help_sections(pane: &Pane) -> Vec<&'static HelpSection> {
+    let mut sections: Vec<_> = HELP.iter().collect();
+    sections.sort_by_key(|s| s.pane.as_ref() != Some(pane));
+    sections
 }

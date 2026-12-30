@@ -1,8 +1,8 @@
-use crate::ui_state::{LayoutStyle, UiState};
+use crate::ui_state::UiState;
 use ratatui::{
     style::{Color, Stylize},
     widgets::{
-        Block, Padding, StatefulWidget, Widget,
+        Block, StatefulWidget, Widget,
         canvas::{Canvas, Context, Line, Rectangle},
     },
 };
@@ -20,28 +20,6 @@ impl StatefulWidget for Waveform {
         state: &mut Self::State,
     ) {
         let theme = state.theme.get_display_theme(true);
-
-        let padding_vertical = match area.height {
-            0..=6 => 0,
-            7..=20 => (area.height as f32 * 0.15) as u16 - 1,
-            21..=40 => (area.height as f32 * 0.25) as u16,
-            _ => (area.height as f32 * 0.35) as u16,
-        };
-
-        let padding = match (state.is_fullscreen(), &state.layout) {
-            (false, LayoutStyle::Minimal) => Padding {
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: 0,
-            },
-            _ => Padding {
-                left: 10,
-                right: 10,
-                top: padding_vertical + 1,
-                bottom: padding_vertical + 1,
-            },
-        };
 
         let waveform = state.viz.get_waveform_as_slice();
         let wf_len = waveform.len();
@@ -69,20 +47,21 @@ impl StatefulWidget for Waveform {
                             position,
                             elapsed,
                             theme.waveform.speed,
+                            theme.bg_global,
                             theme.dark,
                             *amp,
                             &theme.waveform.active_color,
                         ),
                     };
 
-                    match area.width < 170 {
+                    match area.width < 150 {
                         true => draw_waveform_line(ctx, idx as f64, hgt, color),
                         false => draw_waveform_rect(ctx, idx as f64, hgt, color),
                     }
                 }
             })
             .background_color(theme.bg_global)
-            .block(Block::new().bg(theme.bg_global).padding(padding))
+            .block(Block::new().bg(theme.bg_global))
             .render(area, buf)
     }
 }

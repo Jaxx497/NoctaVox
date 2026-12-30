@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 pub use action::handle_key_event;
 pub use action::next_event;
 pub use key_buffer::KeyBuffer;
-pub use keymap_help::{HelpRow, help_rows};
+pub use keymap_help::{HelpSection, help_sections};
 use ratatui::crossterm::event::KeyEvent;
 use ratatui::crossterm::event::KeyModifiers;
 

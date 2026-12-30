@@ -28,19 +28,19 @@ impl UserConfig {
                     .with_context(|| format!("Failed to write {}", path.display()))?;
                 Ok(Self::default())
             }
-            Err(e) => Err(anyhow!("Failed to read config.toml\n\n{e}")),
+            Err(e) => Err(anyhow!("Could not read config.toml\n{e}")),
         }
     }
 }
 
 fn parse_error(src: &str, e: toml::de::Error) -> anyhow::Error {
     let location = match e.span() {
-        Some(span) => format!("line {}", src[..span.start].matches('\n').count() + 1),
-        None => String::from("could not be read"),
+        Some(span) => format!(" on line {}", src[..span.start].matches('\n').count() + 1),
+        None => String::new(),
     };
 
     anyhow!(
-        "Failed to read [config.toml]\n\n[{location}]: {}\n\nFalling back to default config.",
+        "There's a mistake in config.toml{location}\n{}\n\nusing the default settings for now",
         e.message().split(',').next().unwrap()
     )
 }

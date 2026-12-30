@@ -1,4 +1,4 @@
-use super::{fade_color, interpolate_color};
+use super::{fade_color, fade_into, interpolate_color};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -9,7 +9,7 @@ use std::{f32::consts::PI, sync::LazyLock, time::Instant};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 const PEAK: f32 = 0.8;
-const FADE: [f32; 4] = [0.90, 0.75, 0.6, 0.3];
+const FADE: [f32; 3] = [0.80, 0.65, 0.40];
 
 pub struct Sweep {
     pub sweep_seconds: f32,
@@ -97,7 +97,7 @@ pub fn animation_time() -> f32 {
     START.elapsed().as_secs_f32()
 }
 
-pub fn shimmer_line<'a>(mut line: Line<'a>, time: f32) -> Line<'a> {
+pub fn shimmer_line<'a>(mut line: Line<'a>, is_dark: bool, time: f32) -> Line<'a> {
     let Some(phase) = Sweep::TEXT.phase(time) else {
         return line; // resting, which is where most frames land
     };
@@ -134,7 +134,7 @@ pub fn shimmer_line<'a>(mut line: Line<'a>, time: f32) -> Line<'a> {
 
             if w > 0 {
                 let intensity = Sweep::TEXT.intensity(idx - center);
-                let color = fade_color(false, base, 1.0 - intensity * PEAK);
+                let color = fade_color(!is_dark, base, 1.0 - intensity * PEAK);
 
                 if color != current && !buffer.is_empty() {
                     out.push(Span::styled(
@@ -183,16 +183,80 @@ pub fn paint_rail(buf: &mut Buffer, rail: Rect, color: Color) {
     }
 }
 
+pub fn fade_area(buf: &mut Buffer, area: Rect, bg: Color, t: f32) {
+    for pos in area.intersection(buf.area).positions() {
+        let fg = buf[pos].fg;
+        buf[pos].set_fg(interpolate_color(fg, bg, t));
+    }
+}
+
 pub fn fade_edges(buf: &mut Buffer, inner: Rect, bg: Color, above: bool, below: bool) {
     if inner.height > 7 {
         for (i, t) in FADE.into_iter().enumerate() {
             let i = i as u16;
             let rows = [(above, inner.top() + i), (below, inner.bottom() - 1 - i)];
             for (_, y) in rows.into_iter().filter(|(on, _)| *on) {
-                for x in inner.left()..inner.right() {
-                    let cell = &mut buf[(x, y)];
-                    cell.set_fg(interpolate_color(cell.fg, bg, t));
-                }
+                fade_area(
+                    buf,
+                    Rect {
+                        y,
+                        height: 1,
+                        ..inner
+                    },
+                    bg,
+                    t,
+                );
+            }
+        }
+    }
+}
+
+const FADE_CELLS: usize = 4;
+
+/// Cuts a name to the room it has, with its last few cells fading out.
+pub fn fade_out(name: Span<'static>, room: usize, bg: Color, is_dark: bool) -> Vec<Span<'static>> {
+    if name.width() <= room {
+        return vec![name];
+    }
+    let steps = FADE_CELLS.min(room / 2);
+    let mut spans = Vec::with_capacity(steps + 1);
+    let (mut kept, mut used) = (String::new(), 0);
+
+    for ch in name.content.chars() {
+        let end = used + UnicodeWidthChar::width(ch).unwrap_or(0);
+        if end > room {
+            break;
+        }
+        match (end + steps).saturating_sub(room) {
+            0 => kept.push(ch),
+            step => {
+                let strength = 1.0 - step as f32 / (steps + 1) as f32;
+                let color = fade_into(bg, is_dark, name.style.fg.unwrap_or_default(), strength);
+                spans.push(Span::styled(ch.to_string(), name.style.fg(color)));
+            }
+        }
+        used = end;
+    }
+    spans.insert(0, Span::styled(kept, name.style));
+    spans
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ratatui::style::Stylize;
+
+    #[test]
+    fn fade_out_fits_the_room() {
+        for name in ["Strawberry Switchblade", "東京事変 大発見", "a", ""] {
+            for room in 0..30 {
+                let name = Span::raw(name).fg(Color::Rgb(200, 200, 200));
+                let full = name.width();
+                let cut: usize = fade_out(name, room, Color::Rgb(0, 0, 0), true)
+                    .iter()
+                    .map(|s| s.width())
+                    .sum();
+                assert!(cut <= room && cut + 1 >= full.min(room));
             }
         }
     }

@@ -1,19 +1,14 @@
 mod oscilloscope;
 mod progress_bar;
 mod spectrum;
-mod timer;
 mod waveform;
 
 pub use oscilloscope::Oscilloscope;
 pub use progress_bar::ProgressBar;
 pub use spectrum::SpectrumAnalyzer;
-pub use timer::Timer;
 pub use waveform::Waveform;
 
-use crate::{
-    ui_state::{LayoutStyle, UiState},
-    visualization::ProgressDisplay,
-};
+use crate::{ui_state::UiState, visualization::ProgressDisplay};
 use ratatui::widgets::StatefulWidget;
 
 const DEFAULT_AMP: f32 = 1.0;
@@ -27,6 +22,9 @@ impl StatefulWidget for Progress {
         buf: &mut ratatui::prelude::Buffer,
         state: &mut Self::State,
     ) {
+        if area.is_empty() {
+            return;
+        }
         state.viz.fill_tap();
         match &state.viz.get_progress_display() {
             ProgressDisplay::ProgressBar => ProgressBar.render(area, buf, state),
@@ -36,9 +34,6 @@ impl StatefulWidget for Progress {
             },
             ProgressDisplay::Oscilloscope => Oscilloscope.render(area, buf, state),
             ProgressDisplay::Spectrum => SpectrumAnalyzer.render(area, buf, state),
-        }
-        if state.is_fullscreen() || (state.layout == LayoutStyle::Traditional) {
-            Timer.render(area, buf, state);
         }
     }
 }

@@ -1,8 +1,8 @@
-use crate::ui_state::{LayoutStyle, UiState};
+use crate::ui_state::UiState;
 use ratatui::{
     layout::Rect,
     style::Stylize,
-    widgets::{Block, LineGauge, Padding, StatefulWidget, Widget},
+    widgets::{Block, LineGauge, StatefulWidget, Widget},
 };
 
 pub struct ProgressBar;
@@ -37,30 +37,23 @@ impl StatefulWidget for ProgressBar {
             ratio,
             elapsed,
             theme.progress_bar.speed,
+            theme.bg_global,
             theme.dark,
             super::DEFAULT_AMP,
             &theme.progress_bar.active_color,
         );
 
-        let (x_pad, y_pad) = match (state.is_fullscreen(), &state.layout) {
-            (false, LayoutStyle::Minimal) => (0, 0),
-            _ => (9, (area.height.saturating_sub(1) / 2)),
-        };
-
-        let shift = if x_pad == 0 { area.x.min(1) } else { 0 };
+        // The gauge leaves a cell for its empty label.
+        let shift = area.x.min(1);
         let area = Rect {
             x: area.x - shift,
             width: area.width + shift,
-            ..area
+            y: area.y + area.height.saturating_sub(1) / 2,
+            height: 1,
         };
 
         let guage = LineGauge::default()
-            .block(Block::new().bg(theme.bg_global).padding(Padding {
-                left: x_pad,
-                right: x_pad,
-                top: y_pad,
-                bottom: 0,
-            }))
+            .block(Block::new().bg(theme.bg_global))
             .filled_style(fg)
             .unfilled_style(bg)
             .filled_symbol(&theme.progress_bar.played_symbol)

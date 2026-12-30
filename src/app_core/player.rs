@@ -66,7 +66,7 @@ impl NoctaVox {
             .ui
             .playback
             .pop_previous()?
-            .ok_or_else(|| anyhow!("End of history!"))?;
+            .ok_or_else(|| anyhow!("There's no earlier song to go back to"))?;
 
         self.ui.delete_last_history_entry();
 
@@ -173,7 +173,7 @@ impl NoctaVox {
             VoxEvent::TrackEnded { path, reason } => {
                 if matches!(reason, EndReason::Failed) {
                     bail!(
-                        "Track failed with no decodeable packets.\n\nPath: {}",
+                        "This song could not be played\n{}",
                         path.display()
                     )
                 }

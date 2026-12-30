@@ -5,13 +5,12 @@ pub use song_table::SongTable;
 use unicode_width::UnicodeWidthStr;
 
 use crate::{
-    theme::DisplayTheme,
-    truncate_at_last_space,
+    theme::{DisplayTheme, fade_out},
     tui::widgets::tracklist::{row::CellFactory, song_table::cursor_on_marked},
     ui_state::{LayoutStyle, Mode, Pane, UiState},
 };
 use ratatui::{
-    layout::{Constraint, Flex, HorizontalAlignment, Rect},
+    layout::{Constraint, Flex, Layout, Rect},
     style::{Style, Stylize},
     text::Line,
     widgets::{Block, Borders, Padding, Row, Table},
@@ -26,8 +25,8 @@ pub(super) const TRAD_ROW_HEIGHT: u16 = 2;
 pub(super) const TRAD_ROW_MARGIN: u16 = 1;
 pub(super) const TRAD_ROW_STRIDE: u16 = TRAD_ROW_HEIGHT + TRAD_ROW_MARGIN;
 
-const HEADER_HEIGHT: u16 = 3; // name, details, gap
-const HEADER_MIN_PANE: u16 = 20;
+pub(super) const HEADER_HEIGHT: u16 = 3; // name, details, gap
+pub(super) const HEADER_MIN_PANE: u16 = 20;
 
 pub(super) fn search_columns(width: u16) -> [u16; 2] {
     let room = width.saturating_sub(DURATION_SPACING + COLUMN_SPACING * 2);
@@ -83,7 +82,8 @@ pub(super) fn get_widths(state: &UiState, width: u16) -> Vec<Constraint> {
             }
             LayoutStyle::Minimal => {
                 let count = state.get_legal_songs().len();
-                let digits = count.checked_ilog10().unwrap_or(0) + 2;
+                // Track numbers have two digits, even on short albums.
+                let digits = count.checked_ilog10().unwrap_or(0).max(1) + 2;
                 vec![
                     Constraint::Length(digits as u16),
                     Constraint::Fill(1),
@@ -96,16 +96,15 @@ pub(super) fn get_widths(state: &UiState, width: u16) -> Vec<Constraint> {
     }
 }
 
-pub fn get_keymaps(mode: &Mode, decorator: &str) -> String {
-    match mode {
-        Mode::Search => {
-            format!(" [q]ueue {decorator} [a]dd to playlist {decorator} [/] edit search ")
-        }
-        Mode::Library | Mode::Queue => {
-            format!(" [q]ueue {decorator} [a]dd to playlist {decorator} [x] remove ")
-        }
-        _ => format!(" [q]ueue {decorator} [a]dd to playlist "),
-    }
+/// The widths the table gives its columns.
+pub(super) fn column_widths(state: &UiState, width: u16) -> Vec<u16> {
+    Layout::horizontal(get_widths(state, width))
+        .flex(Flex::SpaceBetween)
+        .spacing(COLUMN_SPACING)
+        .split(Rect::new(0, 0, width, 1))
+        .iter()
+        .map(|column| column.width)
+        .collect()
 }
 
 pub fn create_standard_table<'a>(
@@ -136,27 +135,8 @@ pub(super) fn create_table_block(
 ) -> Block<'static> {
     let mode = state.get_mode();
     let pane = state.get_pane();
-    let decorator = &state.theme.icons().decorator;
 
     let title = get_title(state, theme, area).centered();
-    let keymaps = match pane {
-        Pane::TrackList => get_keymaps(mode, decorator),
-        Pane::Search => match (state.search.is_ready(), state.get_legal_songs().is_empty()) {
-            (false, _) => " esc  close ".to_string(),
-            (true, true) => String::default(),
-            (true, false) => format!(" enter  browse results {decorator} esc  close "),
-        },
-        _ => String::default(),
-    }
-    .fg(theme.text_muted)
-    .into_centered_line();
-
-    let ms_count = match state.get_multi_select_indices().len() {
-        0 => Line::default(),
-        x => format!("{x:>3} {} ", state.theme.icons().selected)
-            .fg(theme.border)
-            .into(),
-    };
 
     let border = match pane {
         Pane::Search => state.theme.get_display_theme(false).border,
@@ -172,8 +152,6 @@ pub(super) fn create_table_block(
             .border_type(theme.border_type)
             .border_style(border)
             .title_top(title)
-            .title_bottom(keymaps)
-            .title_bottom(ms_count.left_aligned())
             .padding(get_padding(state, theme, area))
             .bg(theme.bg),
 
@@ -186,16 +164,6 @@ pub(super) fn create_table_block(
     }
 }
 
-pub fn create_empty_block(theme: &DisplayTheme, title: &str) -> Block<'static> {
-    Block::bordered()
-        .borders(theme.border_display)
-        .border_type(theme.border_type)
-        .border_style(theme.border)
-        .title_top(format!(" {} ", title))
-        .title_alignment(HorizontalAlignment::Center)
-        .bg(theme.bg)
-}
-
 /// The two-line title only fits in taller panes. Shorter ones put it on the top edge.
 pub(super) fn has_header(state: &UiState, area: Rect) -> bool {
     state.layout == LayoutStyle::Traditional
@@ -203,19 +171,14 @@ pub(super) fn has_header(state: &UiState, area: Rect) -> bool {
         && area.height >= HEADER_MIN_PANE
 }
 
-/// Album over `artist · year`. Playlists and the queue only have a name.
+/// Album over artist and year. Playlists and the queue only have a name.
 pub(super) fn title_lines(state: &UiState, theme: &DisplayTheme, width: u16) -> [Line<'static>; 2] {
-    let fit = |s: &str, room: usize| match s.width() > room {
-        true => truncate_at_last_space(s, room.saturating_sub(1)) + "…",
-        false => s.to_string(),
-    };
-
     let mut year = String::new();
     let (name, artist) = if *state.get_mode() == Mode::Queue {
         ("Queue".to_string(), String::new())
     } else if let Some(album) = state.get_selected_album() {
         if let Some(y) = album.year.filter(|y| *y != 0) {
-            year = format!(" · {y}");
+            year = format!(" {} {y}", state.theme.icons().decorator);
         }
         let name = match album.title.is_empty() {
             true => "[Unknown Album]".to_string(),
@@ -231,11 +194,13 @@ pub(super) fn title_lines(state: &UiState, theme: &DisplayTheme, width: u16) -> 
     };
 
     let width = width as usize;
-    let artist = fit(&artist, width.saturating_sub(year.width()));
-    [
-        Line::from(fit(&name, width).fg(theme.text_primary).bold()),
-        Line::from_iter([artist.fg(theme.text_secondary), year.fg(theme.text_muted)]),
-    ]
+    let fade = |name, room| Line::from(fade_out(name, room, theme.bg, theme.dark));
+    let mut details = fade(
+        artist.fg(theme.text_secondary),
+        width.saturating_sub(year.width()),
+    );
+    details.push_span(year.fg(theme.text_muted));
+    [fade(name.fg(theme.text_primary).bold(), width), details]
 }
 
 /// What goes on the pane's top edge.
@@ -247,12 +212,13 @@ fn get_title(state: &UiState, theme: &DisplayTheme, area: Rect) -> Line<'static>
         return Line::default();
     }
 
-    // Half each for the name and details, less the corners, spaces and dot.
-    let half = area.width.saturating_sub(7) / 2;
+    // Half each for the name and details, less the corners, spaces and decorator.
+    let decorator = format!(" {} ", state.theme.icons().decorator);
+    let half = area.width.saturating_sub(4 + decorator.width() as u16) / 2;
     let [mut title, details] = title_lines(state, theme, half);
     title.spans.insert(0, " ".into());
     if details.width() > 0 {
-        title.push_span(" · ".fg(theme.text_muted));
+        title.push_span(decorator.fg(theme.text_muted));
         title.spans.extend(details.spans);
     }
     title.push_span(" ");
@@ -280,9 +246,20 @@ pub(super) fn scroll_offset(
     offset.min(total.saturating_sub(capacity))
 }
 
+/// Minimal's track numbers sit on the left edge, which leaves no room for the cursor's mark.
+/// Blank theme colors have no highlight to show instead, so they keep the mark.
+pub(super) fn numbers_on_edge(state: &UiState, theme: &DisplayTheme) -> bool {
+    state.layout == LayoutStyle::Minimal
+        && !theme.has_borders()
+        && theme.cursor_bg() != theme.bg
+        && matches!(state.get_mode(), Mode::Library | Mode::Queue)
+}
+
 fn get_padding(state: &UiState, theme: &DisplayTheme, area: Rect) -> Padding {
     match state.layout {
-        LayoutStyle::Traditional if *state.get_mode() == Mode::Search => {
+        LayoutStyle::Traditional
+            if *state.get_mode() == Mode::Search || state.get_legal_songs().is_empty() =>
+        {
             let border = theme.has_borders() as u16;
             Padding::new(4 - border, 3 - border, 0, 1)
         }
@@ -305,7 +282,10 @@ fn get_padding(state: &UiState, theme: &DisplayTheme, area: Rect) -> Padding {
             }
         }
         LayoutStyle::Minimal => Padding {
-            left: 3,
+            left: match numbers_on_edge(state, theme) {
+                true => 0,
+                false => 3,
+            },
             right: if theme.has_borders() { 3 } else { 0 },
             top: if theme.has_borders() { 0 } else { 1 },
             bottom: if theme.has_borders() { 0 } else { 1 },

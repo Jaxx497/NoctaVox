@@ -1,4 +1,8 @@
-use crate::{app_core::NoctaVox, key_handler::Action, ui_state::Mode};
+use crate::{
+    app_core::NoctaVox,
+    key_handler::Action,
+    ui_state::{Flash, Mode},
+};
 use anyhow::Result;
 use crossbeam_channel::Receiver;
 use ratatui::crossterm::{self, event::KeyEvent};
@@ -14,11 +18,14 @@ impl NoctaVox {
             Action::Seek(s)         => self.player.seek(s),
             Action::PlayNext        => self.play_next()?,
             Action::PlayPrev        => self.play_prev()?,
-            Action::VolumeShift(v)  => self.player.adjust_volume(v),
+            Action::VolumeShift(v)  => {
+                self.player.adjust_volume(v);
+                self.ui.set_flash(Flash::Volume);
+            }
 
             // UI 
             Action::Scroll(s)       => self.ui.scroll(s),
-            Action::GoToTrack(c)    => self.ui.go_to_track(c)?,
+            Action::GoToTrack(c)    => self.ui.jump_to_track(c),
             Action::GoToAlbum       => self.ui.go_to_album()?,
             Action::GoTo(r)         => self.ui.go_to(r),
             Action::GoToNowPlaying  => self.ui.go_to_now_playing()?,
