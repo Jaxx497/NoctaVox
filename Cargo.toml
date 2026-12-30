@@ -30,7 +30,7 @@ toml = "1.2.3"
 walkdir = "2.5.0"
 unicode-normalization = "0.1.26"
 unicode-width = "0.2.3"
-voxio = { path = "../voxio/", version = "0.2.5", features = ["waveform"] }
+voxio = { version = "0.2.5", features = ["waveform"] }
 souvlaki = "0.7"
 xxhash-rust = { version = "0.8.21", features = ["xxh3"] }
 

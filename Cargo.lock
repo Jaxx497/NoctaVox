@@ -2876,6 +2876,8 @@ dependencies = [
 [[package]]
 name = "voxio"
 version = "0.2.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d1a760241a1ca929e85ddfa43152c478b57ad8698478f23b28e251600562406e"
 dependencies = [
  "cpal",
  "crossbeam-channel",
