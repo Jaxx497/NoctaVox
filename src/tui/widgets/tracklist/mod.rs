@@ -19,6 +19,7 @@ use ratatui::{
 // max len of `XXm XXs` or `XXh XXm` format
 const DURATION_SPACING: u16 = 7;
 const COLUMN_SPACING: u16 = 2;
+const QUEUE_NUMBER_MIN_WIDTH: u16 = 50;
 const SCROLL_PAD: f32 = 0.25;
 
 pub(super) const TRAD_ROW_HEIGHT: u16 = 2;
@@ -27,6 +28,18 @@ pub(super) const TRAD_ROW_STRIDE: u16 = TRAD_ROW_HEIGHT + TRAD_ROW_MARGIN;
 
 pub(super) const HEADER_HEIGHT: u16 = 3; // name, details, gap
 pub(super) const HEADER_MIN_PANE: u16 = 20;
+
+/// Room for the playing or queued icon left of the time. Narrow lists drop the number.
+pub(super) fn status_width(width: u16) -> u16 {
+    match width >= QUEUE_NUMBER_MIN_WIDTH {
+        true => 4,
+        false => 2,
+    }
+}
+
+pub(super) fn trad_right_width(width: u16) -> u16 {
+    status_width(width) + 1 + DURATION_SPACING
+}
 
 pub(super) fn search_columns(width: u16) -> [u16; 2] {
     let room = width.saturating_sub(DURATION_SPACING + COLUMN_SPACING * 2);
@@ -38,7 +51,10 @@ pub(super) fn get_widths(state: &UiState, width: u16) -> Vec<Constraint> {
     match state.get_mode() {
         Mode::Search => match state.layout {
             LayoutStyle::Traditional => {
-                vec![Constraint::Fill(1), Constraint::Length(DURATION_SPACING)]
+                vec![
+                    Constraint::Fill(1),
+                    Constraint::Length(trad_right_width(width)),
+                ]
             }
             LayoutStyle::Minimal => {
                 let [title, artist] = search_columns(width);
@@ -77,7 +93,7 @@ pub(super) fn get_widths(state: &UiState, width: u16) -> Vec<Constraint> {
                 vec![
                     Constraint::Length(w),
                     Constraint::Fill(1),
-                    Constraint::Length(DURATION_SPACING),
+                    Constraint::Length(trad_right_width(width)),
                 ]
             }
             LayoutStyle::Minimal => {

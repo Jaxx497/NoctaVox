@@ -12,6 +12,7 @@ mod ui_snapshot;
 mod ui_state;
 
 use std::{
+    rc::Rc,
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -56,7 +57,7 @@ impl std::fmt::Display for LayoutStyle {
 }
 
 impl LayoutStyle {
-    pub fn from_str(s: &str) -> Self {
+    pub fn from_snapshot(s: &str) -> Self {
         match s {
             "mini" => LayoutStyle::Minimal,
             _ => LayoutStyle::Traditional,
@@ -65,10 +66,10 @@ impl LayoutStyle {
 }
 
 pub struct UiState {
-    library: Arc<Library>,
+    library: Rc<Library>,
     db_worker: DbWorker,
 
-    pub(crate) metrics: Arc<Vox>,
+    pub(crate) metrics: Rc<Vox>,
     pub(crate) playback: PlaybackSession,
     pub(crate) nav: DisplayState,
 

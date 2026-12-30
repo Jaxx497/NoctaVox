@@ -54,17 +54,6 @@ pub fn fade_into(bg: Color, is_dark: bool, color: Color, factor: f32) -> Color {
     }
 }
 
-pub(crate) fn scale_color(color: Color, factor: f32) -> Color {
-    match color {
-        Color::Rgb(r, g, b) => Color::Rgb(
-            (r as f32 * factor).min(255.0) as u8,
-            (g as f32 * factor).min(255.0) as u8,
-            (b as f32 * factor).min(255.0) as u8,
-        ),
-        other => other,
-    }
-}
-
 fn dim_color(color: Color, factor: f32) -> Color {
     match color {
         Color::Rgb(r, g, b) => Color::Rgb(

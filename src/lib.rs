@@ -46,6 +46,7 @@ use crate::config::GeneralConfig;
 pub type SongMap = IndexMap<u64, Arc<SimpleSong>, BuildNoHashHasher<u64>>;
 
 pub static USER_CONFIG: OnceLock<UserConfig> = OnceLock::new();
+pub const TAP_CAPACITY: usize = 32_768;
 
 pub fn user_config() -> &'static UserConfig {
     USER_CONFIG.get().expect("Failed to initialize user config")
@@ -258,14 +259,11 @@ pub fn expand_tilde<P: AsRef<Path>>(path: P) -> Result<PathBuf> {
     }
 
     if path_str == "~" {
-        bail!(
-            "That would add everything in your home folder\nadd a folder inside it instead"
-        );
+        bail!("That would add everything in your home folder\nadd a folder inside it instead");
     }
 
     if path_str.starts_with("~") || path_str.starts_with("~\\") {
-        let home =
-            dirs::home_dir().ok_or_else(|| anyhow!("Could not find your home folder"))?;
+        let home = dirs::home_dir().ok_or_else(|| anyhow!("Could not find your home folder"))?;
         return Ok(home.join(&path_str[2..]));
     }
 

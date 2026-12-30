@@ -1,6 +1,6 @@
 use crate::{Library, app_core::NoctaVox, library::RefreshProgress};
 use anyhow::Result;
-use std::{sync::Arc, thread};
+use std::{rc::Rc, sync::Arc, thread};
 
 impl NoctaVox {
     pub(crate) fn update_library(&mut self) -> Result<()> {
@@ -28,7 +28,7 @@ impl NoctaVox {
     pub(super) fn handle_library_result(&mut self, result: Result<Library>) {
         match result {
             Ok(new_library) => {
-                if let Err(e) = self.ui.sync_library(Arc::new(new_library)) {
+                if let Err(e) = self.ui.sync_library(Rc::new(new_library)) {
                     self.ui.set_error(e);
                 }
                 self.ui.set_legal_songs();

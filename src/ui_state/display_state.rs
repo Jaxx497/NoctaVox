@@ -56,6 +56,12 @@ impl DisplayState {
     }
 }
 
+impl Default for DisplayState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UiState {
     pub fn get_pane(&self) -> &Pane {
         &self.nav.pane

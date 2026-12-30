@@ -1,5 +1,4 @@
-use std::{collections::VecDeque, sync::Arc};
-
+use std::{collections::VecDeque, rc::Rc};
 use voxio::{TapHandle, Vox};
 
 mod progress_display;
@@ -13,7 +12,7 @@ pub use waveform::WaveformManager;
 pub const TAP_BUFFER_CAPACITY: usize = 2048;
 
 pub struct Visualizer {
-    metrics: Arc<Vox>,
+    metrics: Rc<Vox>,
     tap: TapHandle,
     display_tap: VecDeque<f32>,
     spectrum: SpectrumState,
@@ -22,7 +21,7 @@ pub struct Visualizer {
 }
 
 impl Visualizer {
-    pub fn new(metrics: Arc<Vox>, tap: TapHandle) -> Self {
+    pub fn new(metrics: Rc<Vox>, tap: TapHandle) -> Self {
         Visualizer {
             metrics,
             tap,

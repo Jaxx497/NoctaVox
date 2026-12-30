@@ -11,7 +11,7 @@ use crate::{
 
 impl NoctaVox {
     #[inline]
-    pub fn select_shortcut(&mut self, key_rx: &Receiver<KeyEvent>) {
+    pub fn select_shortcut(&mut self, key_rx: &Receiver<KeyEvent>, tick_rx: &Receiver<()>) {
         select! {
             recv(self.player.events()) -> event => {
                 if let Ok(event) = event && let Err(e) = self.handle_player_events(event) {
@@ -46,7 +46,7 @@ impl NoctaVox {
                 }
             }
 
-            default(timing().refresh_rate) => {
+            recv(tick_rx) -> _ => {
                 self.sync_media_controls_position();
             }
         }

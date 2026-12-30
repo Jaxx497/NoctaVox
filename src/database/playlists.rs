@@ -3,7 +3,7 @@ use anyhow::Result;
 use indexmap::IndexMap;
 use rusqlite::params;
 
-type PlaylistMap = IndexMap<(i64, String), Vec<(i64, u64)>>;
+pub type PlaylistMap = IndexMap<(i64, String), Vec<(i64, u64)>>;
 
 impl Database {
     pub fn create_playlist(&mut self, name: &str) -> Result<()> {

@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 #[derive(Default, PartialEq, Eq, Clone)]
 pub enum Mode {
     Power,
@@ -15,19 +17,21 @@ impl PartialEq<Mode> for &Mode {
     }
 }
 
-impl Mode {
-    pub fn to_string(&self) -> String {
+impl Display for Mode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Mode::Power => "Power",
-            Mode::Library => "Library",
-            Mode::Fullscreen => "Fullscreen",
-            Mode::Queue => "Queue",
-            Mode::Search => "Search",
-            Mode::QUIT => "Quit",
+            Mode::Power => write!(f, "Power"),
+            Mode::Library => write!(f, "Library"),
+            Mode::Fullscreen => write!(f, "Fullscreen"),
+            Mode::Queue => write!(f, "Queue"),
+            Mode::Search => write!(f, "Search"),
+            Mode::QUIT => write!(f, "Quit"),
         }
-        .to_string()
     }
-    pub fn from_str(s: &str) -> Self {
+}
+
+impl Mode {
+    pub fn from_snapshot(s: &str) -> Self {
         match s.to_lowercase().as_str() {
             "power" => Mode::Power,
             "library" => Mode::Library,

@@ -11,7 +11,7 @@ mod playback;
 mod player;
 mod select;
 
-pub use key_events::key_loop;
+pub use key_events::{key_loop, tick_loop};
 
 pub struct NoctaVox {
     pub(crate) ui: UiState,

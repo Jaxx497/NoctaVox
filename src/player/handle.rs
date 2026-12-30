@@ -1,15 +1,15 @@
 use anyhow::Result;
 use crossbeam_channel::Receiver;
-use std::{sync::Arc, time::Duration};
+use std::{rc::Rc, time::Duration};
 use voxio::{Vox, VoxEvent, VoxEvents};
 
 pub struct PlayerHandle {
-    backend: Arc<Vox>,
+    backend: Rc<Vox>,
     events: VoxEvents,
 }
 
 impl PlayerHandle {
-    pub fn new(backend: Arc<Vox>, events: VoxEvents) -> Result<Self> {
+    pub fn new(backend: Rc<Vox>, events: VoxEvents) -> Result<Self> {
         Ok(Self { backend, events })
     }
 }

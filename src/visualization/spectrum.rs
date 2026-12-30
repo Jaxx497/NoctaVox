@@ -1,6 +1,13 @@
+use std::time::Instant;
+
 use spectrum_analyzer::{FrequencyLimit, samples_fft_to_spectrum, windows::hann_window};
 
+const LOW_HZ: f32 = 20.0;
+const HIGH_HZ: f32 = 20_000.0;
 const PEAK_FLOOR: f32 = 3e-3;
+const DECAY_FPS: f32 = 32.0;
+const GAIN_DECAY: f32 = 0.99;
+const GAIN_FLOOR: f32 = 1e-3;
 
 pub struct SpectrumState {
     bins: Vec<f32>,
@@ -11,6 +18,7 @@ pub struct SpectrumState {
     sample_rate: u32,
     last_display_width: usize,
     bins_dirty: bool,
+    last_update: Instant,
 }
 
 impl SpectrumState {
@@ -20,15 +28,21 @@ impl SpectrumState {
         }
 
         let fft_size = super::TAP_BUFFER_CAPACITY;
+        let high = HIGH_HZ.min(sample_rate as f32 / 2.0);
+
+        let frames = self.last_update.elapsed().as_secs_f32().min(0.1) * DECAY_FPS;
+        self.last_update = Instant::now();
+        let decay = self.decay_factor.powf(frames);
+        let gain_decay = GAIN_DECAY.powf(frames);
 
         if self.sample_rate != sample_rate {
             self.sample_rate = sample_rate;
             let freq_resolution = sample_rate as f32 / fft_size as f32;
             self.bands.clear();
-            let mut freq = 20.0_f32;
-            while freq < 20000.0 {
+            let mut freq = LOW_HZ;
+            while freq < high {
                 let next = (freq * 1.05).max(freq + freq_resolution);
-                self.bands.push((freq, next.min(20000.0)));
+                self.bands.push((freq, next.min(high)));
                 freq = next;
             }
             let n = self.bands.len();
@@ -38,7 +52,7 @@ impl SpectrumState {
 
         if samples.len() < fft_size {
             for bin in self.bins.iter_mut() {
-                *bin *= self.decay_factor;
+                *bin *= decay;
             }
             return;
         }
@@ -49,13 +63,13 @@ impl SpectrumState {
         let spectrum = match samples_fft_to_spectrum(
             &windowed,
             self.sample_rate,
-            FrequencyLimit::Range(20.0, 20000.0),
+            FrequencyLimit::Range(LOW_HZ, high),
             None,
         ) {
             Ok(s) => s,
             Err(_) => {
                 for bin in self.bins.iter_mut() {
-                    *bin *= self.decay_factor;
+                    *bin *= decay;
                 }
                 return;
             }
@@ -88,7 +102,8 @@ impl SpectrumState {
             if normalized > self.band_peaks[i] {
                 self.band_peaks[i] = normalized;
             } else {
-                self.band_peaks[i] = (self.band_peaks[i] * 0.99).max(1e-3);
+                let floor = GAIN_FLOOR * (1000.0 / lo).min(1.0);
+                self.band_peaks[i] = (self.band_peaks[i] * gain_decay).max(floor);
             }
 
             let relative = (normalized / self.band_peaks[i]).clamp(0.0, 1.0);
@@ -96,7 +111,7 @@ impl SpectrumState {
             if relative > self.bins[i] {
                 self.bins[i] = relative;
             } else {
-                self.bins[i] *= self.decay_factor;
+                self.bins[i] *= decay;
             }
         }
 
@@ -155,6 +170,7 @@ impl Default for SpectrumState {
             sample_rate: 0,
             last_display_width: 0,
             bins_dirty: false,
+            last_update: Instant::now(),
         }
     }
 }

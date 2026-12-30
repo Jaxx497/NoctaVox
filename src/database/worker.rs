@@ -1,11 +1,10 @@
 use crate::{
     SongMap,
-    database::{DB_BOUND, Database},
+    database::{DB_BOUND, Database, playlists::PlaylistMap},
     library::SimpleSong,
     ui_state::LibraryStats,
 };
 use anyhow::{Result, anyhow};
-use indexmap::IndexMap;
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     sync::Arc,
@@ -124,7 +123,7 @@ impl DbWorker {
         self.execute_sync(move |db| db.get_hashes())
     }
 
-    pub fn build_playlists(&mut self) -> Result<IndexMap<(i64, String), Vec<(i64, u64)>>> {
+    pub fn build_playlists(&mut self) -> Result<PlaylistMap> {
         self.execute_sync(move |db| db.build_playlists())
     }
 

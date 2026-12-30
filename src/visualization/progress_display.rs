@@ -19,7 +19,7 @@ impl ProgressDisplay {
         }
     }
 
-    pub fn from_str(s: &str) -> Self {
+    pub fn from_snapshot(s: &str) -> Self {
         match s {
             "waveform" => Self::Waveform,
             "oscilloscope" => Self::Oscilloscope,

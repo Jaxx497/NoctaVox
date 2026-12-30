@@ -93,7 +93,7 @@ impl ToSql for FileType {
 
 impl Display for FileType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match *self {
+        match self {
             FileType::MP3 => write!(f, "ᵐᵖ³"),
             FileType::M4A => write!(f, "ᵐ⁴ᵃ"),
             FileType::OGG => write!(f, "ᵒᵍᵍ"),

@@ -139,6 +139,17 @@ impl PlaybackSession {
         self.queue_ids.contains(&id)
     }
 
+    /// Where the song first comes up in the queue, counting from 1.
+    pub fn queue_position(&self, id: u64) -> Option<usize> {
+        if !self.is_queued(id) {
+            return None;
+        }
+        self.queue
+            .iter()
+            .position(|s| s.meta.id == id)
+            .map(|i| i + 1)
+    }
+
     pub fn queue_len(&self) -> usize {
         self.queue.len()
     }

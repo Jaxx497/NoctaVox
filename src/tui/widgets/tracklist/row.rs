@@ -3,7 +3,8 @@ use crate::{
     library::{Album, SongInfo},
     theme::{DisplayTheme, ThemeIcons, fade_color, fade_out},
     tui::widgets::tracklist::{
-        DURATION_SPACING, TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN, column_widths, search_columns,
+        TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN, column_widths, search_columns, status_width,
+        trad_right_width,
     },
     ui_state::{LayoutStyle, MatchSpans, Mode, Pane, UiState},
 };
@@ -155,14 +156,29 @@ impl CellFactory {
         style: DurationStyle,
         p: &RowPalette,
     ) -> Cell<'static> {
-        let duration_str = Line::from(s.get_duration_str(style))
-            .fg(p.muted)
-            .right_aligned();
+        let duration = s.get_duration_str(style);
+        let mut line = Line::default();
+        if let Some(icon) = CellFactory::status_icon(ctx, s) {
+            line.push_span(icon.fg(p.accent));
+            let playing = ctx
+                .state
+                .get_now_playing()
+                .is_some_and(|now| now.id == s.id);
+            let number = match ctx.state.playback.queue_position(s.id) {
+                Some(n) if !playing => format!(" {n}"),
+                _ => String::new(),
+            };
+            if line.width() + number.width() <= status_width(ctx.width) as usize {
+                line.push_span(number.fg(p.muted));
+            }
+        }
 
-        let icon = CellFactory::status_icon(ctx, s).unwrap_or_default();
-        let icon_line = Line::from(format!("{icon} ").fg(p.accent)).right_aligned();
-
-        Cell::from(Text::from(vec![duration_str, icon_line]))
+        // The icons line up however long the time is.
+        let gap =
+            (trad_right_width(ctx.width) as usize).saturating_sub(line.width() + duration.width());
+        line.push_span(" ".repeat(gap));
+        line.push_span(duration.fg(p.muted));
+        Cell::from(line.right_aligned())
     }
 
     pub fn status_icon(ctx: &RowCtx, song: &Arc<SimpleSong>) -> Option<Span<'static>> {
@@ -296,7 +312,7 @@ fn power(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static> {
 
 fn trad_result(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static> {
     let hits = Hits::new(ctx, s, p);
-    let room = ctx.width.saturating_sub(DURATION_SPACING + 2) as usize;
+    let room = ctx.width.saturating_sub(trad_right_width(ctx.width) + 2) as usize;
 
     let (artist, album) = (s.get_artist(), s.get_album());
     let mut details = Vec::new();

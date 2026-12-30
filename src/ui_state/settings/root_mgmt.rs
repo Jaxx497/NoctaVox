@@ -4,7 +4,7 @@ use crate::{
     ui_state::{PopupType, SettingsMode, UiState},
 };
 use anyhow::{Result, bail};
-use std::sync::Arc;
+use std::rc::Rc;
 
 impl UiState {
     pub fn get_settings_mode(&self) -> Option<&SettingsMode> {
@@ -28,7 +28,7 @@ impl UiState {
     pub fn add_root(&mut self, path: &str) -> Result<()> {
         let mut lib = Library::init()?;
         lib.add_root(path)?;
-        self.library = Arc::new(lib);
+        self.library = Rc::new(lib);
 
         Ok(())
     }
@@ -45,7 +45,7 @@ impl UiState {
             let bad_root = &roots[selected];
             lib.delete_root(bad_root)?;
 
-            self.library = Arc::new(lib);
+            self.library = Rc::new(lib);
         }
 
         Ok(())

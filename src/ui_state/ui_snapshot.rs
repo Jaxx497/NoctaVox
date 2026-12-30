@@ -153,7 +153,7 @@ impl UiState {
         }
 
         let ui_snapshot = UiSnapshot::from_values(ui_pairs);
-        self.layout = LayoutStyle::from_str(&ui_snapshot.layout);
+        self.layout = LayoutStyle::from_snapshot(&ui_snapshot.layout);
         self.theme.borders = ui_snapshot.borders.unwrap_or(false);
 
         let saved = self.theme.find_theme_by_name(&ui_snapshot.theme_name);
@@ -165,7 +165,7 @@ impl UiState {
             .split('\x1f')
             .filter_map(NodeKey::deserialize)
             .collect();
-        self.nav.sidebar.album_sort = AlbumSort::from_str(&ui_snapshot.album_sort);
+        self.nav.sidebar.album_sort = AlbumSort::from_snapshot(&ui_snapshot.album_sort);
         self.sort_albums();
         *self.nav.sidebar.pos.offset_mut() = ui_snapshot.sidebar_offset;
 
@@ -175,7 +175,7 @@ impl UiState {
         };
 
         self.set_mode(Mode::Library);
-        self.set_pane(Pane::from_str(pane_to_restore));
+        self.set_pane(Pane::from_snapshot(pane_to_restore));
 
         if let Some(k) = NodeKey::deserialize(&ui_snapshot.sidebar_key) {
             self.select_by_key(&k);
@@ -186,7 +186,9 @@ impl UiState {
         self.viz.set_smoothing_factor(ui_snapshot.smoothing_factor);
 
         self.viz
-            .set_progress_display(ProgressDisplay::from_str(&ui_snapshot.progress_display));
+            .set_progress_display(ProgressDisplay::from_snapshot(
+                &ui_snapshot.progress_display,
+            ));
 
         self.nav.sidebar.width = ui_snapshot.sidebar_percentage;
 

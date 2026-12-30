@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 pub enum TableSort {
     Title,
     Artist,
@@ -5,13 +7,13 @@ pub enum TableSort {
     Duration,
 }
 
-impl ToString for TableSort {
-    fn to_string(&self) -> String {
+impl Display for TableSort {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            TableSort::Title => "Title".into(),
-            TableSort::Artist => "Artist".into(),
-            TableSort::Album => "Album".into(),
-            TableSort::Duration => "Duration".into(),
+            TableSort::Title => write!(f, "Title"),
+            TableSort::Artist => write!(f, "Artist"),
+            TableSort::Album => write!(f, "Album"),
+            TableSort::Duration => write!(f, "Duration"),
         }
     }
 }

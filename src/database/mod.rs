@@ -22,6 +22,8 @@ mod schema;
 mod snapshot;
 mod worker;
 
+type AlbumMap = Vec<(i64, Arc<String>, Arc<String>)>;
+
 pub(crate) const DB_BOUND: usize = 128;
 
 pub use worker::DbWorker;
@@ -259,7 +261,7 @@ impl Database {
         Ok(())
     }
 
-    pub(crate) fn get_album_map(&mut self) -> Result<Vec<(i64, Arc<String>, Arc<String>)>> {
+    pub(crate) fn get_album_map(&mut self) -> Result<AlbumMap> {
         let map = self
             .conn
             .prepare(ALBUM_BUILDER)?
@@ -348,8 +350,10 @@ impl Database {
                 .query_row(GET_WAVEFORM, params![id.to_le_bytes()], |row| row.get(0))?;
 
         let waveform = blob
-            .chunks_exact(4)
-            .map(|chunk| f32::from_le_bytes(chunk.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|chunk| f32::from_le_bytes(*chunk))
             .collect();
 
         Ok(waveform)

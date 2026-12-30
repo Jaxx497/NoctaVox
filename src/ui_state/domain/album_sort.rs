@@ -1,3 +1,5 @@
+use std::fmt::Display;
+
 #[derive(PartialEq, Eq, Clone, Copy)]
 pub enum AlbumSort {
     Artist,
@@ -5,12 +7,12 @@ pub enum AlbumSort {
     Year,
 }
 
-impl ToString for AlbumSort {
-    fn to_string(&self) -> String {
+impl Display for AlbumSort {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            AlbumSort::Artist => "󰒿 Artist".into(),
-            AlbumSort::Title => "󰒿 Title".into(),
-            AlbumSort::Year => "󰒿 Year".into(),
+            AlbumSort::Artist => write!(f, "󰒿 Artist"),
+            AlbumSort::Title => write!(f, "󰒿 Title"),
+            AlbumSort::Year => write!(f, "󰒿 Year"),
         }
     }
 }
@@ -38,7 +40,7 @@ impl AlbumSort {
         }
     }
 
-    pub fn from_str(s: &str) -> Self {
+    pub fn from_snapshot(s: &str) -> Self {
         match s {
             "󰒿 Artist" => AlbumSort::Artist,
             "󰒿 Title" => AlbumSort::Title,

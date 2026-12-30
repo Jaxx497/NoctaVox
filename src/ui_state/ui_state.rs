@@ -17,6 +17,7 @@ use anyhow::{Error, Result};
 use indexmap::IndexMap;
 use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
 use std::{
+    rc::Rc,
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -25,7 +26,7 @@ use voxio::{TapHandle, Vox};
 const FLASH_DURATION: Duration = Duration::from_millis(1500);
 
 impl UiState {
-    pub fn new(library: Arc<Library>, metrics: Arc<Vox>, tap: TapHandle) -> Self {
+    pub fn new(library: Rc<Library>, metrics: Rc<Vox>, tap: TapHandle) -> Self {
         UiState {
             library,
             db_worker: DbWorker::new()
@@ -36,7 +37,7 @@ impl UiState {
             playback: PlaybackSession::init(),
 
             stats: VoxStats::default(),
-            metrics: Arc::clone(&metrics),
+            metrics: Rc::clone(&metrics),
             viz: Visualizer::new(metrics, tap),
 
             popup: PopupState::new(),
@@ -59,11 +60,11 @@ impl UiState {
 }
 
 impl UiState {
-    pub fn library(&self) -> &Arc<Library> {
+    pub fn library(&self) -> &Rc<Library> {
         &self.library
     }
 
-    pub fn sync_library(&mut self, library: Arc<Library>) -> Result<()> {
+    pub fn sync_library(&mut self, library: Rc<Library>) -> Result<()> {
         self.library = library;
 
         self.shuffle_songs = {

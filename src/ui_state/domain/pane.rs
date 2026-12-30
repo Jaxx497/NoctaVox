@@ -25,7 +25,7 @@ impl std::fmt::Display for Pane {
 }
 
 impl Pane {
-    pub fn from_str(s: &str) -> Self {
+    pub fn from_snapshot(s: &str) -> Self {
         match s {
             "tracklist" => Pane::TrackList,
             "sidebar" => Pane::SideBar,

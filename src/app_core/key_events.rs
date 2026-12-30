@@ -1,10 +1,11 @@
 use crate::{
     app_core::NoctaVox,
+    config::timing,
     key_handler::Action,
     ui_state::{Flash, Mode},
 };
 use anyhow::Result;
-use crossbeam_channel::Receiver;
+use crossbeam_channel::{Receiver, TrySendError};
 use ratatui::crossterm::{self, event::KeyEvent};
 
 impl NoctaVox {
@@ -117,6 +118,21 @@ impl NoctaVox {
         self.ui.key_buffer.clear();
         Ok(())
     }
+}
+
+pub fn tick_loop() -> Receiver<()> {
+    let (tick_tx, tick_rx) = crossbeam_channel::bounded(1);
+
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(timing().refresh_rate);
+            if let Err(TrySendError::Disconnected(_)) = tick_tx.try_send(()) {
+                break;
+            }
+        }
+    });
+
+    tick_rx
 }
 
 pub fn key_loop() -> Receiver<KeyEvent> {

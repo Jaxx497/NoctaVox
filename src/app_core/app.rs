@@ -1,6 +1,6 @@
 use crate::{
-    Library, USER_CONFIG, UserConfig,
-    app_core::{NoctaVox, key_loop},
+    Library, TAP_CAPACITY, USER_CONFIG, UserConfig,
+    app_core::{NoctaVox, key_loop, tick_loop},
     config::{TIMING, Timing},
     overwrite_line,
     playback::ValidatedSong,
@@ -10,22 +10,29 @@ use crate::{
     user_config,
 };
 use anyhow::Result;
-use std::sync::Arc;
-use voxio::Vox;
+use ratatui::crossterm::{
+    execute,
+    terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate},
+};
+use std::{io::stdout, rc::Rc};
+use voxio::{Vox, VoxConfig};
 
 impl NoctaVox {
     pub fn new() -> Result<Self> {
         let config_err = Self::load_config();
         Self::init_timings();
 
-        let lib = Arc::new(Library::init_and_build()?);
+        let lib = Rc::new(Library::init_and_build()?);
 
-        let (mut vox, events) = Vox::new()?;
+        let (mut vox, events) = Vox::new_with_config(VoxConfig {
+            tap_capacity: TAP_CAPACITY,
+            ..Default::default()
+        })?;
         let tap = vox.take_tap().expect("Vox yields its tap on first call");
         vox.set_replaygain(user_config().general.replay_gain);
-        let vox = Arc::new(vox);
+        let vox = Rc::new(vox);
 
-        let player = PlayerHandle::new(Arc::clone(&vox), events)?;
+        let player = PlayerHandle::new(Rc::clone(&vox), events)?;
 
         let media_controls = crate::media_controls::MediaControlsHandle::new()
             .map_err(|e| eprintln!("OS media controls unavailable: {e}"))
@@ -59,10 +66,14 @@ impl NoctaVox {
             }
 
             let key_rx = key_loop();
+            let tick_rx = tick_loop();
 
             loop {
-                self.select_shortcut(&key_rx);
+                self.select_shortcut(&key_rx, &tick_rx);
+
+                execute!(stdout(), BeginSynchronizedUpdate)?;
                 t.draw(|f| tui::render(f, &mut self.ui))?;
+                execute!(stdout(), EndSynchronizedUpdate)?;
 
                 if self.ui.get_mode() == Mode::QUIT {
                     self.ui.update_now_playing_elapsed();
@@ -106,8 +117,8 @@ impl NoctaVox {
     }
 
     fn preload_lib(&mut self) {
-        let lib = Arc::clone(self.ui.library());
-        if let Err(e) = self.ui.sync_library(Arc::clone(&lib)) {
+        let lib = Rc::clone(self.ui.library());
+        if let Err(e) = self.ui.sync_library(Rc::clone(&lib)) {
             self.ui.set_error(e);
         }
         let _ = self.ui.playback.load_history(lib.get_songs_map());

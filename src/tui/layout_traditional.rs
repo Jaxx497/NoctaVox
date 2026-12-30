@@ -1,7 +1,11 @@
-use crate::ui_state::{Mode, UiState};
+use crate::{
+    ui_state::{Mode, UiState},
+    visualization::ProgressDisplay,
+};
 use ratatui::layout::{Constraint, Layout, Rect};
 
 const ROOMY: u16 = 30;
+const TALL: u16 = 36;
 
 pub struct LayoutTraditional {
     pub sidebar: Rect,
@@ -13,9 +17,16 @@ pub struct LayoutTraditional {
 impl LayoutTraditional {
     pub fn new(area: Rect, state: &mut UiState) -> Self {
         // Three rows of text beside the wave, a gap above and one below if there's room.
+        // Tall windows get a bigger wave, but the bar is one row at any size.
+        let bar = matches!(
+            state.viz.get_progress_display(),
+            ProgressDisplay::ProgressBar
+        );
         let prog_height = match state.metrics.is_active() {
             false => 0,
-            true => 4 + (area.height >= ROOMY) as u16,
+            true if area.height < ROOMY => 4,
+            true if area.height < TALL || bar => 5,
+            true => 7,
         };
 
         let search_height = match state.get_mode() == Mode::Search {

@@ -11,20 +11,19 @@
 
 
 ### Changed:
-- *(cli)* `-i` and `-e` now take the file or playlist as arguments instead of
-  prompting for them
-- *(playlists)* exports go to the current folder by default (was the noctavox
-  config folder) and ask before replacing a file
 - *(database)* bumped rusqlite to 0.44.0, higher sqlite version
 - *(errors)* clearer error messages
 - *(history)* fixed edge case where songs would be ignored/poorly ordered
 - *(media controls)* fixed bug with backwards seek command
 - *(library)* faster scanning
+- *(playlists)* exports go to the current folder by default (was the noctavox
+  config folder) and ask before replacing a file
 - *(queue)* goes back to library view when queue empties
 - *(search)* nv now uses rayon on search for faster filtering
 - *(search)* new search algorithm, faster, and more stable on large libraries
 - *(search)* search results are better ordered
 - *(sidebar)* better allocation management on sidebar display
+- *(spectrum)* improved rendering on Windows devices
 - *(theme scripts)* fix install path on apple systems
 - *(voxio)* version bumped
     - better webm seeking support

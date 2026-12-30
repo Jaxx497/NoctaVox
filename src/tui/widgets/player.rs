@@ -52,7 +52,7 @@ pub fn render_traditional(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     };
 
     let body = Rect {
-        y: area.y + (area.height > ROWS) as u16,
+        y: area.y + area.height.saturating_sub(ROWS).div_ceil(2),
         height: ROWS,
         ..area
     }
@@ -105,10 +105,12 @@ pub fn render_traditional(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     }
     .intersection(area);
     let wave_x = info.right() + gap;
+    let wave_h = area.height.saturating_sub(2).max(ROWS);
     let wave = Rect {
         x: wave_x,
+        y: body.y - (wave_h - ROWS) / 2,
         width: status.x.saturating_sub(wave_x + gap),
-        ..body
+        height: wave_h,
     }
     .intersection(area);
 
@@ -192,7 +194,7 @@ pub fn render_fullscreen(area: Rect, buf: &mut Buffer, state: &mut UiState) {
 
     // The title block gives up rows only once the wave needs them.
     let head = match area.height {
-        ..FULL_COMPACT => 1,
+        _ if compact => 1,
         ..FULL_ROOMY => 2,
         _ => 4,
     };
