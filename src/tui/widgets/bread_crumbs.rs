@@ -19,11 +19,10 @@ pub struct BreadCrumbs;
 
 const CRUMB_SEP: &str = " › ";
 const SECTIONS: usize = 2; // library, albums
-const NAMES_MIN: usize = 30;
 const TITLE_HEIGHT: u16 = 4; // trail, gap, title, details
 
 struct Header {
-    trail: Vec<Span<'static>>,
+    trail: Vec<String>,
     right: String,
     title: Option<(String, String)>,
 }
@@ -57,7 +56,6 @@ impl StatefulWidget for BreadCrumbs {
         } = header(state);
 
         if let Some((title, details)) = title {
-            let title = Span::from(title).fg(theme.text_primary).bold();
             if area.height < TITLE_HEIGHT {
                 // Short windows only get one row, so the title joins the trail.
                 trail.push(title);
@@ -69,6 +67,7 @@ impl StatefulWidget for BreadCrumbs {
                     Length(1),
                     Length((area.height > TITLE_HEIGHT) as u16),
                 ]));
+                let title = title.fg(theme.accent).bold();
                 let title = fade_out(title, area.width as usize, theme.bg_global, theme.dark);
                 Line::from(title).centered().render(title_row, buf);
                 Line::from(details)
@@ -78,22 +77,39 @@ impl StatefulWidget for BreadCrumbs {
             }
         }
 
-        let right = Line::from(right).fg(theme.text_muted).right_aligned();
+        // The last crumb is where you are.
+        let last = trail.len().saturating_sub(1);
+        let mut trail: Vec<Span> = (trail.into_iter().enumerate())
+            .map(|(i, crumb)| match i == last {
+                true => crumb.fg(theme.text_primary).bold(),
+                false => crumb.fg(theme.text_muted),
+            })
+            .collect();
+
         let mut room = area.width as usize;
+        let here = trail.last().map_or(0, Span::width);
+        let right = match here + 1 + right.width() <= room {
+            true => Line::from(right).fg(theme.text_muted).right_aligned(),
+            false => Line::default(),
+        };
         if right.width() > 0 {
             room = room.saturating_sub(right.width() + 1);
         }
 
-        // The sections stay put and long names give way. Only very narrow trails drop a section.
+        // Sections shrink to an icon before a name gets cut.
         let mut names = trail.split_off(SECTIONS.min(trail.len()));
         let width = |crumbs: &[Span]| -> usize {
             crumbs.iter().map(|c| c.width() + CRUMB_SEP.width()).sum()
         };
-        let least = width(&names).min(NAMES_MIN);
-        while trail.len() + names.len() > 1
-            && !trail.is_empty()
-            && width(&trail) + least > room + CRUMB_SEP.width()
-        {
+        if !names.is_empty() && width(&trail) + width(&names) > room + CRUMB_SEP.width() {
+            let icons = state.theme.icons();
+            let icon = match state.get_selected_root() {
+                Root::Library => &icons.albums,
+                Root::Playlist => &icons.playlists,
+            };
+            trail = vec![icon.to_string().fg(theme.text_muted)];
+        }
+        while trail.len() > 1 && width(&trail) > room + CRUMB_SEP.width() {
             trail.remove(0);
         }
         room = (room + CRUMB_SEP.width()).saturating_sub(width(&trail));
@@ -130,21 +146,21 @@ impl StatefulWidget for BreadCrumbs {
 }
 
 fn header(state: &UiState) -> Header {
-    let theme = state.theme.get_display_theme(true);
     let root = state.get_selected_root();
     let pane = match state.get_pane() {
         Pane::Popup => &state.popup.cached,
         pane => pane,
     };
 
-    let muted = |s: &str| Span::from(s.to_string()).fg(theme.text_muted);
-    let current = |s: &str| Span::from(s.to_string()).fg(theme.text_primary).bold();
+    let trail = |section: &str| vec!["Library".to_string(), section.to_string()];
 
     if *pane == Pane::SideBar {
         return Header {
-            trail: vec![muted("Library"), current(root.label())],
+            trail: trail(root.label()),
             right: match root {
-                Root::Library => state.nav.get_album_sort().to_string(),
+                Root::Library => {
+                    format!("{} {}", state.theme.icons().sort, state.nav.get_album_sort())
+                }
                 Root::Playlist => String::new(),
             },
             title: None,
@@ -153,33 +169,31 @@ fn header(state: &UiState) -> Header {
 
     if *state.get_mode() == Mode::Search {
         return Header {
-            trail: vec![
-                muted("Library"),
-                Span::from("Search").fg(theme.text_muted_lit),
-            ],
+            trail: trail("Search"),
             right: String::new(),
             title: None,
         };
     }
 
     let decorator = &state.theme.icons().decorator;
+    let count = |n: usize, name: &str| format!("{n} {name}{}", if n == 1 { "" } else { "s" });
     let tracks = format!(
-        "{} tracks {decorator} {}",
-        state.get_legal_songs().len(),
+        "{} {decorator} {}",
+        count(state.get_legal_songs().len(), "track"),
         get_readable_duration(state.get_legal_songs_dur(), DurationStyle::Clean)
     );
 
     if *state.get_mode() != Mode::Library {
         return Header {
-            trail: vec![muted("Library"), current("Queue")],
+            trail: vec!["Queue".to_string()],
             right: tracks,
             title: None,
         };
     }
 
-    let mut trail = vec![muted("Library"), muted(root.label())];
+    let mut trail = trail(root.label());
     let title = if let Some(album) = state.get_selected_album() {
-        trail.push(Span::from(album.artist.to_string()).fg(theme.text_secondary));
+        trail.push(album.artist.to_string());
         let year = album
             .year
             .map_or(String::new(), |y| format!("{y} {decorator} "));
@@ -187,8 +201,8 @@ fn header(state: &UiState) -> Header {
     } else if let Some(playlist) = state.get_selected_playlist() {
         Some((playlist.name.clone(), tracks))
     } else if let Some(RowKind::Artist { name, children }) = state.selected_row().map(|r| &r.kind) {
-        trail.push(Span::from(name.to_string()).fg(theme.text_secondary));
-        let details = format!("{} albums {decorator} {tracks}", children.len());
+        trail.push(name.to_string());
+        let details = format!("{} {decorator} {tracks}", count(children.len(), "album"));
         Some(("All tracks".to_string(), details))
     } else {
         None

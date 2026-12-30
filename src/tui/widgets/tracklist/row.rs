@@ -1,7 +1,7 @@
 use crate::{
     DurationStyle, SimpleSong,
     library::{Album, SongInfo},
-    theme::{DisplayTheme, ThemeIcons, fade_color, fade_out},
+    theme::{DisplayTheme, ThemeIcons, fade_color, fade_out, fade_out_spans, push_char},
     tui::widgets::tracklist::{
         TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN, column_widths, search_columns, status_width,
         trad_right_width,
@@ -14,7 +14,7 @@ use ratatui::{
     widgets::{Cell, Row},
 };
 use std::sync::Arc;
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+use unicode_width::UnicodeWidthStr;
 
 const SEARCH_DIM: f32 = 0.7;
 
@@ -110,12 +110,15 @@ impl<'a> RowCtx<'a> {
         modifier: Modifier,
         room: usize,
     ) -> Vec<Span<'static>> {
-        let bg = match self.layout {
+        let name = Span::raw(name.to_string()).fg(color).add_modifier(modifier);
+        fade_out(name, room, self.bg(), self.theme.dark)
+    }
+
+    fn bg(&self) -> Color {
+        match self.layout {
             LayoutStyle::Traditional => self.theme.bg,
             LayoutStyle::Minimal => self.theme.bg_global,
-        };
-        let name = Span::raw(name.to_string()).fg(color).add_modifier(modifier);
-        fade_out(name, room, bg, self.theme.dark)
+        }
     }
 
     fn room(&self, column: usize) -> usize {
@@ -378,6 +381,8 @@ struct Hits<'a> {
     color: Color,
     rest: Option<Color>,
     bold: bool,
+    bg: Color,
+    dark: bool,
 }
 
 impl<'a> Hits<'a> {
@@ -392,6 +397,8 @@ impl<'a> Hits<'a> {
             rest,
             // A blank accent or background can't be told apart by color.
             bold: !matches!(rest.unwrap_or(color), Color::Rgb(..)),
+            bg: ctx.bg(),
+            dark: ctx.theme.dark,
         }
     }
 
@@ -404,29 +411,16 @@ impl<'a> Hits<'a> {
     ) -> Vec<Span<'static>> {
         let hits = self.matches.map_or(&[][..], |m| field(m).as_slice());
         let base = self.rest.unwrap_or(base);
-        let cut = text.width() > room;
-        let room = if cut { room.saturating_sub(1) } else { room };
 
-        let mut used = 0;
-        let mut spans: Vec<Span> = Vec::new();
+        let mut spans = Vec::new();
         for (i, c) in text.chars().enumerate() {
-            used += c.width().unwrap_or(0);
-            if used > room {
-                break;
-            }
             let style = match hits.binary_search(&(i as u32)) {
                 Ok(_) if self.bold => Style::new().fg(self.color).bold(),
                 Ok(_) => Style::new().fg(self.color),
                 Err(_) => Style::new().fg(base),
             };
-            match spans.last_mut() {
-                Some(span) if span.style == style => span.content.to_mut().push(c),
-                _ => spans.push(Span::styled(c.to_string(), style)),
-            }
+            push_char(&mut spans, c, style);
         }
-        if cut {
-            spans.push("…".fg(base));
-        }
-        spans
+        fade_out_spans(spans, room, self.bg, self.dark)
     }
 }

@@ -10,9 +10,9 @@ pub enum AlbumSort {
 impl Display for AlbumSort {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            AlbumSort::Artist => write!(f, "󰒿 Artist"),
-            AlbumSort::Title => write!(f, "󰒿 Title"),
-            AlbumSort::Year => write!(f, "󰒿 Year"),
+            AlbumSort::Artist => write!(f, "Artist"),
+            AlbumSort::Title => write!(f, "Title"),
+            AlbumSort::Year => write!(f, "Year"),
         }
     }
 }
@@ -41,11 +41,25 @@ impl AlbumSort {
     }
 
     pub fn from_snapshot(s: &str) -> Self {
-        match s {
-            "󰒿 Artist" => AlbumSort::Artist,
-            "󰒿 Title" => AlbumSort::Title,
-            "󰒿 Year" => AlbumSort::Year,
+        // Older sessions saved the icon too.
+        match s.split(' ').next_back().unwrap_or(s) {
+            "Artist" => AlbumSort::Artist,
+            "Title" => AlbumSort::Title,
+            "Year" => AlbumSort::Year,
             _ => AlbumSort::Artist,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_and_new_sessions_load() {
+        for sort in [AlbumSort::Artist, AlbumSort::Title, AlbumSort::Year] {
+            assert!(AlbumSort::from_snapshot(&sort.to_string()) == sort);
+            assert!(AlbumSort::from_snapshot(&format!("󰒿 {sort}")) == sort);
         }
     }
 }

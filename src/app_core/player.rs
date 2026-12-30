@@ -147,7 +147,9 @@ impl NoctaVox {
                 // Update if not on repeat and not gapless
                 if !(is_repeat && gapless) {
                     self.ui.viz.clear_waveform();
-                    self.ui.viz.flush_tap();
+                    if !gapless {
+                        self.ui.viz.flush_tap();
+                    }
                     self.ui.viz.request_waveform(&song);
 
                     if let Some(mc) = self.media_controls.as_mut() {
@@ -172,10 +174,7 @@ impl NoctaVox {
 
             VoxEvent::TrackEnded { path, reason } => {
                 if matches!(reason, EndReason::Failed) {
-                    bail!(
-                        "This song could not be played\n{}",
-                        path.display()
-                    )
+                    bail!("This song could not be played\n{}", path.display())
                 }
                 Ok(())
             }

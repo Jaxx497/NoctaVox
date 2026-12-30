@@ -3,7 +3,7 @@ use crate::{
     DurationStyle, get_readable_duration,
     library::{RefreshStage, SimpleSong, SongInfo},
     theme::{DisplayTheme, fade_out, shimmer_line},
-    truncate_at_last_space, truncate_with_ellipsis,
+    truncate_at_last_space,
     ui_state::{Flash, LayoutStyle, UiState},
     visualization::ProgressDisplay,
 };
@@ -17,7 +17,6 @@ use ratatui::{
 use std::{sync::Arc, time::Duration};
 use unicode_width::UnicodeWidthStr;
 
-const NEXT: &str = "next";
 const NEXT_SOON: Duration = Duration::from_secs(10);
 
 // Traditional
@@ -32,6 +31,7 @@ const ROWS: u16 = 3;
 // Fullscreen
 const FULL_COMPACT: u16 = 14;
 const FULL_ROOMY: u16 = 18;
+const FULL_WAVE_WIDTH: u16 = 50;
 const FULL_WAVE_MIN: u16 = 12;
 const FULL_WAVE_MAX: u16 = 20;
 const NEXT_MIN: usize = 16;
@@ -88,7 +88,8 @@ pub fn render_traditional(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     // Room for the longest the timer gets, and the pause and repeat icons.
     let total = get_readable_duration(state.metrics.duration(), DurationStyle::Compact);
     let next = next_title(state, theme, SIDE_MAX.min(limit) as usize);
-    let next_w = next.as_ref().map_or(0, |l| l.width());
+    let label = &state.theme.icons().upcoming;
+    let next_w = (next.as_ref()).map_or(0, |l| l.width().max(label.width()));
     let status_w = (total.width() * 2 + 7).max(next_w) as u16;
     let status_w = status_w.min(SIDE_MAX).min(limit);
 
@@ -105,7 +106,8 @@ pub fn render_traditional(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     }
     .intersection(area);
     let wave_x = info.right() + gap;
-    let wave_h = area.height.saturating_sub(2).max(ROWS);
+    // Always odd, so it centers on the text.
+    let wave_h = area.height.saturating_sub(3) | 1;
     let wave = Rect {
         x: wave_x,
         y: body.y - (wave_h - ROWS) / 2,
@@ -134,7 +136,7 @@ pub fn render_traditional(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     if let Some(message) = message(state, theme, width).or_else(|| selected(state, theme, width)) {
         message.right_aligned().render(row(status, 2), buf);
     } else if let Some(next) = next {
-        Line::from(NEXT.fg(theme.text_muted))
+        name_line(theme, label.to_string().fg(theme.text_muted), width)
             .right_aligned()
             .render(row(status, 1), buf);
         next.right_aligned().render(row(status, 2), buf);
@@ -167,7 +169,7 @@ pub fn render_minimal(wave: Rect, song: Rect, buf: &mut Buffer, state: &mut UiSt
             true => next_line(state, theme, width),
             false => None,
         })
-        .or_else(|| song_line(state, theme, width));
+        .or_else(|| song_line(state, theme, width, true));
     queued.right_aligned().render(song, buf);
     selected.render(song, buf);
     if let Some(line) = line {
@@ -189,8 +191,10 @@ pub fn render_fullscreen(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     let flat = matches!(display, ProgressDisplay::Spectrum) && !mirrored;
     let foot = (flat && area.height >= 10) as u16;
     let compact = area.height < FULL_COMPACT;
-    let margin = if area.width < 70 { 4 } else { 10 };
-    let wave_w = area.width.saturating_sub(margin * 2);
+    // Wide margins give way first, so the wave never grows as the window narrows.
+    let wave_w = (area.width.saturating_sub(20))
+        .max(FULL_WAVE_WIDTH)
+        .min(area.width.saturating_sub(8));
 
     // The title block gives up rows only once the wave needs them.
     let head = match area.height {
@@ -199,12 +203,16 @@ pub fn render_fullscreen(area: Rect, buf: &mut Buffer, state: &mut UiState) {
         _ => 4,
     };
     let wave_h = match (is_bar, compact) {
-        (true, true) => 1,
+        (true, true) => area.height.saturating_sub(5).clamp(1, 3),
         (true, false) => 3,
-        (false, true) => area.height.saturating_sub(5 + foot).clamp(1, 6),
+        (false, true) => (area.height.saturating_sub(5 + foot)).clamp(1, 6 - foot),
         (false, false) => {
             let max = (area.height / 2).min(wave_w / 6);
-            (area.height - 6 - foot - head).min(max.clamp(FULL_WAVE_MIN, FULL_WAVE_MAX))
+            // The rows a shorter title frees up stay empty.
+            let room = area.height.max(FULL_ROOMY) - 10 - foot;
+            (area.height - 6 - foot - head)
+                .min(room)
+                .min(max.clamp(FULL_WAVE_MIN, FULL_WAVE_MAX))
         }
     };
 
@@ -217,7 +225,7 @@ pub fn render_fullscreen(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     .intersection(area);
 
     let wave = Rect {
-        x: area.x + margin,
+        x: area.x + (area.width - wave_w) / 2,
         y: body.y + head + 1,
         width: wave_w,
         height: wave_h,
@@ -237,7 +245,7 @@ pub fn render_fullscreen(area: Rect, buf: &mut Buffer, state: &mut UiState) {
     };
 
     if compact {
-        if let Some(line) = song_line(state, theme, width) {
+        if let Some(line) = song_line(state, theme, width, false) {
             put(line, 0);
         }
     } else {
@@ -248,18 +256,20 @@ pub fn render_fullscreen(area: Rect, buf: &mut Buffer, state: &mut UiState) {
 
         put(title_line(theme, &song, width), 0);
         if head == 2 {
-            let artist = truncate_with_ellipsis(artist, width / 2);
-            let room = width.saturating_sub(artist.width() + sep.width());
-            let mut line = Line::from(artist.fg(theme.text_secondary));
+            let artist = artist.to_string().fg(theme.text_secondary);
+            let mut line = name_line(theme, artist, width / 2);
+            let room = width.saturating_sub(line.width() + sep.width());
             if !album.is_empty() {
                 line.push_span(sep);
-                line.push_span(truncate_with_ellipsis(album, room).fg(theme.text_muted_lit));
+                let album = album.to_string().fg(theme.text_muted_lit);
+                line.extend(name_line(theme, album, room));
             }
             put(line, 1);
         } else {
             let year = song.year.filter(|y| *y != 0);
             let room = width.saturating_sub(sep.width() + 4);
-            let mut line = Line::from(truncate_with_ellipsis(album, room).fg(theme.text_muted_lit));
+            let album = album.to_string().fg(theme.text_muted_lit);
+            let mut line = name_line(theme, album, room);
             if let Some(year) = year {
                 line.push_span(sep);
                 line.push_span(year.to_string().fg(theme.text_muted));
@@ -328,7 +338,6 @@ fn decorator(state: &UiState) -> &str {
     }
 }
 
-/// A name with nothing after it, so it can fade out at the edge.
 fn name_line(theme: &DisplayTheme, name: Span<'static>, width: usize) -> Line<'static> {
     fade_out(name, width, theme.bg_global, theme.dark).into()
 }
@@ -353,25 +362,31 @@ fn title_lines(theme: &DisplayTheme, song: &Arc<SimpleSong>, width: usize) -> Ve
 }
 
 /// Title and artist on one row.
-fn song_line(state: &UiState, theme: &DisplayTheme, width: usize) -> Option<Line<'static>> {
+fn song_line(
+    state: &UiState,
+    theme: &DisplayTheme,
+    width: usize,
+    show_paused: bool,
+) -> Option<Line<'static>> {
     let song = state.get_now_playing()?;
-    let (sep, sep_color) = match state.metrics.is_paused() {
+    let (sep, sep_color) = match show_paused && state.metrics.is_paused() {
         true => (state.theme.icons().paused.as_ref(), theme.text_primary),
         false => (decorator(state), theme.text_muted),
     };
     let sep = format!(" {sep} ");
 
-    let (mut title, mut artist) = (song.get_title().to_string(), song.get_artist().to_string());
-    if title.width() + sep.width() + artist.width() > width {
-        artist = truncate_with_ellipsis(&artist, width * 2 / 5);
-        title = truncate_with_ellipsis(&title, width.saturating_sub(sep.width() + artist.width()));
-    }
-
-    let line = Line::from_iter([
-        title.fg(theme.text_primary),
-        sep.fg(sep_color),
-        artist.fg(theme.text_secondary),
-    ]);
+    let title = song.get_title().to_string().fg(theme.text_primary);
+    let artist = song.get_artist().to_string().fg(theme.text_secondary);
+    // The artist gets two fifths, or whatever the title leaves.
+    let room = width.saturating_sub(sep.width());
+    let artist = name_line(
+        theme,
+        artist,
+        (width * 2 / 5).max(room.saturating_sub(title.width())),
+    );
+    let mut line = name_line(theme, title, room.saturating_sub(artist.width()));
+    line.push_span(sep.fg(sep_color));
+    line.extend(artist);
     let elapsed = state.metrics.position().as_secs_f32();
     Some(shimmer_line(line, theme.dark, elapsed))
 }
@@ -399,7 +414,7 @@ fn timer(state: &UiState, theme: &DisplayTheme, width: usize) -> Line<'static> {
 /// The next song. Shimmers in the last few seconds of the current one.
 fn next_title(state: &UiState, theme: &DisplayTheme, width: usize) -> Option<Line<'static>> {
     let title = state.playback.peek_queue()?.get_title();
-    let line = Line::from(truncate_with_ellipsis(title, width).fg(theme.text_muted_lit));
+    let line = name_line(theme, title.to_string().fg(theme.text_muted_lit), width);
 
     let elapsed = state.metrics.position();
     let left = state.metrics.duration().saturating_sub(elapsed);
@@ -412,7 +427,7 @@ fn next_title(state: &UiState, theme: &DisplayTheme, width: usize) -> Option<Lin
 }
 
 fn next_line(state: &UiState, theme: &DisplayTheme, width: usize) -> Option<Line<'static>> {
-    let label = format!("{NEXT}  ");
+    let label = format!("{}  ", state.theme.icons().upcoming);
     let mut line = next_title(state, theme, width.saturating_sub(label.width()))?;
     line.spans.insert(0, label.fg(theme.text_muted));
     Some(line)
@@ -434,6 +449,7 @@ fn message(state: &UiState, theme: &DisplayTheme, width: usize) -> Option<Line<'
     if let Some(flash) = state.get_flash() {
         return Some(match flash {
             Flash::Volume => volume_slider(state, theme, width),
+            Flash::TooSmall => "window too small".fg(theme.text_muted_lit).into(),
             Flash::Repeat => {
                 let status = match state.playback.repeat_is_enabled() {
                     true => "on",

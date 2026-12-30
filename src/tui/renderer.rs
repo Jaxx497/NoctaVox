@@ -3,6 +3,7 @@ use crate::{
     UiState,
     tui::{
         layout_minimal::LayoutMinimal,
+        layout_traditional::{TRADITIONAL_MIN_HEIGHT, TRADITIONAL_MIN_WIDTH},
         render_bg,
         widgets::{
             BreadCrumbs, PopupManager, render_fullscreen as player_fullscreen,
@@ -16,6 +17,9 @@ use ratatui::{Frame, layout::Rect, widgets::StatefulWidget};
 
 pub fn render(f: &mut Frame, state: &mut UiState) {
     let area = f.area();
+    state.fit_layout(
+        area.height < TRADITIONAL_MIN_HEIGHT || area.width < TRADITIONAL_MIN_WIDTH,
+    );
 
     if state.is_fullscreen() {
         render_bg(state, f);

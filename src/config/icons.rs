@@ -24,6 +24,12 @@ pub struct UserIcons {
     pub expanded: String,
     #[serde(default = "defaults::collapsed")]
     pub collapsed: String,
+    #[serde(default = "defaults::sort")]
+    pub sort: String,
+    #[serde(default = "defaults::albums")]
+    pub albums: String,
+    #[serde(default = "defaults::playlists")]
+    pub playlists: String,
     /// No longer used, accepted so older config files still load
     #[serde(rename = "selector")]
     _selector: IgnoredAny,
@@ -35,10 +41,13 @@ impl UserIcons {
     pub const PAUSED: &'static str = "󰏤";
     pub const QUEUED: &'static str = "";
     pub const REPEAT: &'static str = "";
-    pub const UPCOMING: &'static str = "󰐑";
+    pub const UPCOMING: &'static str = "next";
     pub const SELECTED: &'static str = "󱕣";
     pub const EXPANDED: &'static str = "▾";
     pub const COLLAPSED: &'static str = "▸";
+    pub const SORT: &'static str = "󰒿";
+    pub const ALBUMS: &'static str = "󰀥";
+    pub const PLAYLISTS: &'static str = "󰲸";
 }
 
 impl Default for UserIcons {
@@ -52,6 +61,9 @@ impl Default for UserIcons {
             selected: defaults::selected(),
             expanded: defaults::expanded(),
             collapsed: defaults::collapsed(),
+            sort: defaults::sort(),
+            albums: defaults::albums(),
+            playlists: defaults::playlists(),
             decorator: defaults::decorator(),
             _selector: IgnoredAny,
         }
@@ -70,6 +82,9 @@ mod defaults {
     pub fn selected() -> String { UserIcons::SELECTED.into() }
     pub fn expanded() -> String { UserIcons::EXPANDED.into() }
     pub fn collapsed()-> String { UserIcons::COLLAPSED.into() }
+    pub fn sort() ->     String { UserIcons::SORT.into() }
+    pub fn albums() ->   String { UserIcons::ALBUMS.into() }
+    pub fn playlists()-> String { UserIcons::PLAYLISTS.into() }
     pub fn decorator()-> String { UserIcons::DECORATOR.into() }
 }
 

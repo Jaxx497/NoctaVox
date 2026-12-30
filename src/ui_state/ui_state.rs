@@ -42,6 +42,8 @@ impl UiState {
 
             popup: PopupState::new(),
             layout: LayoutStyle::Traditional,
+            picked_layout: LayoutStyle::Traditional,
+            small_window: false,
             theme: ThemeManager::new(),
 
             key_buffer: KeyBuffer::new(),
@@ -150,10 +152,22 @@ impl UiState {
     }
 
     pub fn swap_layout(&mut self) {
-        match self.layout {
-            LayoutStyle::Traditional => self.layout = LayoutStyle::Minimal,
-            LayoutStyle::Minimal => self.layout = LayoutStyle::Traditional,
+        if self.small_window {
+            return self.set_flash(Flash::TooSmall);
         }
+        self.picked_layout = match self.picked_layout {
+            LayoutStyle::Traditional => LayoutStyle::Minimal,
+            LayoutStyle::Minimal => LayoutStyle::Traditional,
+        };
+    }
+
+    /// Small windows always show minimal, without changing the layout that was picked.
+    pub fn fit_layout(&mut self, small: bool) {
+        self.small_window = small;
+        self.layout = match small {
+            true => LayoutStyle::Minimal,
+            false => self.picked_layout,
+        };
     }
 
     /// Shows a short message over the timer or the next song.

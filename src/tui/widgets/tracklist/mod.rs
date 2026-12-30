@@ -27,7 +27,6 @@ pub(super) const TRAD_ROW_MARGIN: u16 = 1;
 pub(super) const TRAD_ROW_STRIDE: u16 = TRAD_ROW_HEIGHT + TRAD_ROW_MARGIN;
 
 pub(super) const HEADER_HEIGHT: u16 = 3; // name, details, gap
-pub(super) const HEADER_MIN_PANE: u16 = 20;
 
 /// Room for the playing or queued icon left of the time. Narrow lists drop the number.
 pub(super) fn status_width(width: u16) -> u16 {
@@ -180,11 +179,9 @@ pub(super) fn create_table_block(
     }
 }
 
-/// The two-line title only fits in taller panes. Shorter ones put it on the top edge.
-pub(super) fn has_header(state: &UiState, area: Rect) -> bool {
+pub(super) fn has_header(state: &UiState) -> bool {
     state.layout == LayoutStyle::Traditional
         && matches!(state.get_mode(), Mode::Library | Mode::Queue)
-        && area.height >= HEADER_MIN_PANE
 }
 
 /// Album over artist and year. Playlists and the queue only have a name.
@@ -223,7 +220,7 @@ pub(super) fn title_lines(state: &UiState, theme: &DisplayTheme, width: u16) -> 
 fn get_title(state: &UiState, theme: &DisplayTheme, area: Rect) -> Line<'static> {
     if state.layout == LayoutStyle::Minimal
         || *state.get_mode() == Mode::Search
-        || has_header(state, area)
+        || has_header(state)
     {
         return Line::default();
     }
@@ -280,7 +277,7 @@ fn get_padding(state: &UiState, theme: &DisplayTheme, area: Rect) -> Padding {
             Padding::new(4 - border, 3 - border, 0, 1)
         }
         LayoutStyle::Traditional => {
-            let lead = match has_header(state, area) {
+            let lead = match has_header(state) {
                 true => 1 + HEADER_HEIGHT,
                 false => 1,
             };

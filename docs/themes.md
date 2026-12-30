@@ -243,10 +243,13 @@ field you omit falls back to your global config, then to the built-in default.
 | paused | string | 󰏤 | Paused marker |
 | queued | string |  | Queued-track marker |
 | repeat | string |  | Repeat indicator |
-| upcoming | string | 󰐑 | Up-next / queue icon |
+| upcoming | string | next | Label for the next song, text or an icon |
 | selected | string | 󱕣 | Multi-select marker |
 | expanded | string | ▾ | Sidebar header, expanded |
 | collapsed | string | ▸ | Sidebar header, collapsed |
+| sort | string | 󰒿 | Album sort marker |
+| albums | string | 󰀥 | Stands in for "Library › Albums" when space is tight |
+| playlists | string | 󰲸 | Stands in for "Library › Playlists" when space is tight |
 
 --------------------------------------------------
 

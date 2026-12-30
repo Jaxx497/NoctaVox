@@ -1,29 +1,42 @@
 # CHANGELOG
 
 ## Unreleased
+> 2026-12-30
 
+Time for another update, this tmie with a major focus on the visuals. The core
+functionality has not changed, but how the visuals work have. Borders are now
+toggleable, the cursor has been toned down, minimal mode is even sleeker,
+text-areas are less obtrusive, and all of the small things have been tidied up.
+
+A number of other QOL improvements have been implemented, including a better
+search algorithm, faster library loading, improved animations, better audio
+decoding (less pops, more reliable seeking) and much more!
 
 ### Added:
+- *(auto-resize)* automatically enter minimal mode at small terminal sizes
+- *(icons)* new icons for condensed breadcrumbs
+- *(media controls)* Now supports jumping to position in song
 - *(playlists)* import M3U and/or CSV with `i` (in app) or `-i` (cli)
 - *(playlists)* export M3U and/or CSV with `e` (in app) or `-e` (cli)
-- *(media controls)* Now supports jumping to position in song
-- *(example themes)* Added many new example themes
+- *(theme examples)* added many new example themes
 
 
 ### Changed:
 - *(database)* bumped rusqlite to 0.44.0, higher sqlite version
 - *(errors)* clearer error messages
 - *(history)* fixed edge case where songs would be ignored/poorly ordered
-- *(media controls)* fixed bug with backwards seek command
 - *(library)* faster scanning
+- *(media controls)* fixed bug with backwards seek command
 - *(playlists)* exports go to the current folder by default (was the noctavox
   config folder) and ask before replacing a file
 - *(queue)* goes back to library view when queue empties
-- *(search)* nv now uses rayon on search for faster filtering
+- *(search)* implemented rayon rayon on search for faster filtering
 - *(search)* new search algorithm, faster, and more stable on large libraries
 - *(search)* search results are better ordered
 - *(sidebar)* better allocation management on sidebar display
+- *(spectrum)* standardized behavior across framerates
 - *(spectrum)* improved rendering on Windows devices
+- *(spectrum)* bars don't clear on gapless transition
 - *(theme scripts)* fix install path on apple systems
 - *(voxio)* version bumped
     - better webm seeking support
@@ -40,6 +53,8 @@ styling is cleaner. This affects the traditional view, minimal mode, fullscreen
 mode, and the popups. A number of new themes have been added to the
 `theme_examples` folder.
 - *(themes)* **borders are now toggleable elements** (with `b`)
+- *(breadcrumbs)* bc follow the same color pattern across modes
+- *(breadcrumbs)* condense on small window sizes
 - *(cursor)* uniform cursor across the app
 - *(fullscreen)* cleaner design
 - *(minimal)* cleaner design
@@ -47,11 +62,12 @@ mode, and the popups. A number of new themes have been added to the
 - *(multi-select)* cleaner highlights
 - *(player)* redesigned widget layout
 - *(popups)* better popup styling
+- *(popups)* long text in input boxes scrolls instead of wrapping out of sight
 - *(sidebar & tracklist)* fade text near edges
 - *(search)* cleaner search results (traditional & minimal)
 - *(textbox)* new text box styling
-- *(popups)* long text in input boxes scrolls instead of wrapping out of sight
 - *(selection)* selection bar is more subtle
+- *(other)* Less jitter on resize
 
 ### Removed:
 

@@ -2,4 +2,5 @@
 pub enum Flash {
     Volume,
     Repeat,
+    TooSmall,
 }

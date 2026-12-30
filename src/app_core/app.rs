@@ -60,7 +60,7 @@ impl NoctaVox {
             self.restore_last_session();
             let _ = self.restore_last_played();
 
-            if self.ui.library().roots.is_empty() {
+            if self.ui.library().roots.is_empty() && !self.ui.popup.is_open() {
                 self.ui
                     .show_popup(PopupType::Settings(SettingsMode::AddRoot));
             }

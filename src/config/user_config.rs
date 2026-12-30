@@ -89,6 +89,9 @@ fn default_config() -> String {
     let _ = writeln!(conf, "# {:<10}= \"{}\"", "selected", icons.selected);
     let _ = writeln!(conf, "# {:<10}= \"{}\"", "expanded", icons.expanded);
     let _ = writeln!(conf, "# {:<10}= \"{}\"", "collapsed", icons.collapsed);
+    let _ = writeln!(conf, "# {:<10}= \"{}\"", "sort", icons.sort);
+    let _ = writeln!(conf, "# {:<10}= \"{}\"", "albums", icons.albums);
+    let _ = writeln!(conf, "# {:<10}= \"{}\"", "playlists", icons.playlists);
 
     conf
 }

@@ -1,5 +1,4 @@
 use crate::{
-    config::UserIcons,
     theme::{
         ParsedBar, ParsedOscillo, ParsedSpectrum, ParsedWaveform, ProgressGradient, ThemeImport,
         theme_utils::parse_display,
@@ -65,6 +64,9 @@ pub struct ThemeIcons {
     pub selected: Rc<str>,
     pub expanded: Rc<str>,
     pub collapsed: Rc<str>,
+    pub sort: Rc<str>,
+    pub albums: Rc<str>,
+    pub playlists: Rc<str>,
 }
 
 impl ThemeConfig {
@@ -208,6 +210,24 @@ impl TryFrom<&ThemeImport> for ThemeConfig {
                         .and_then(|e| e.collapsed.as_deref())
                         .unwrap_or(&fallback_icons.collapsed),
                 ),
+
+                sort: Rc::from(
+                    config_icons
+                        .and_then(|e| e.sort.as_deref())
+                        .unwrap_or(&fallback_icons.sort),
+                ),
+
+                albums: Rc::from(
+                    config_icons
+                        .and_then(|e| e.albums.as_deref())
+                        .unwrap_or(&fallback_icons.albums),
+                ),
+
+                playlists: Rc::from(
+                    config_icons
+                        .and_then(|e| e.playlists.as_deref())
+                        .unwrap_or(&fallback_icons.playlists),
+                ),
             },
 
             is_dark: config.meta.dark.unwrap_or(true),
@@ -218,6 +238,7 @@ impl TryFrom<&ThemeImport> for ThemeConfig {
 impl Default for ThemeConfig {
     fn default() -> Self {
         use super::*;
+        let icons = &user_config().icons;
 
         ThemeConfig {
             name: String::from("Noctavox_Alpha"),
@@ -278,16 +299,42 @@ impl Default for ThemeConfig {
             },
 
             icons: ThemeIcons {
-                decorator: Rc::from(UserIcons::DECORATOR),
-                playing: Rc::from(UserIcons::PLAYING),
-                paused: Rc::from(UserIcons::PAUSED),
-                queued: Rc::from(UserIcons::QUEUED),
-                repeat: Rc::from(UserIcons::REPEAT),
-                upcoming: Rc::from(UserIcons::UPCOMING),
-                selected: Rc::from(UserIcons::SELECTED),
-                expanded: Rc::from(UserIcons::EXPANDED),
-                collapsed: Rc::from(UserIcons::COLLAPSED),
+                decorator: Rc::from(icons.decorator.as_str()),
+                playing: Rc::from(icons.playing.as_str()),
+                paused: Rc::from(icons.paused.as_str()),
+                queued: Rc::from(icons.queued.as_str()),
+                repeat: Rc::from(icons.repeat.as_str()),
+                upcoming: Rc::from(icons.upcoming.as_str()),
+                selected: Rc::from(icons.selected.as_str()),
+                expanded: Rc::from(icons.expanded.as_str()),
+                collapsed: Rc::from(icons.collapsed.as_str()),
+                sort: Rc::from(icons.sort.as_str()),
+                albums: Rc::from(icons.albums.as_str()),
+                playlists: Rc::from(icons.playlists.as_str()),
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{USER_CONFIG, config::UserIcons};
+
+    #[test]
+    fn icons_come_from_theme_then_config_then_default() {
+        let config = "[icons]\nsort = \"config\"\nupcoming = \"config\"";
+        let _ = USER_CONFIG.set(toml::from_str(config).unwrap());
+
+        let theme = include_str!("../../docs/theme_examples/Vesper.toml");
+        let theme = format!("{theme}\n[icons]\nsort = \"theme\"");
+        let theme = toml::from_str::<ThemeImport>(&theme).unwrap();
+        let icons = ThemeConfig::try_from(&theme).unwrap().icons;
+        assert_eq!(&*icons.sort, "theme");
+        assert_eq!(&*icons.upcoming, "config");
+        assert_eq!(&*icons.albums, UserIcons::ALBUMS);
+
+        // With no theme files at all, the config still counts.
+        assert_eq!(&*ThemeConfig::default().icons.sort, "config");
     }
 }

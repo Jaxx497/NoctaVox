@@ -19,7 +19,6 @@ use ratatui::{
 };
 
 const TRAD_FADE: f32 = 0.6;
-const TRAD_FADE_SONGS: usize = 7;
 
 pub struct SongTable;
 impl StatefulWidget for SongTable {
@@ -36,7 +35,7 @@ impl StatefulWidget for SongTable {
         let block = create_table_block(state, theme, area);
         let rows_area = block.inner(area);
         let searching = *state.get_mode() == Mode::Search;
-        let header = has_header(state, area).then(|| {
+        let header = has_header(state).then(|| {
             let room = Rect {
                 y: area.y + 2,
                 height: 2,
@@ -103,7 +102,7 @@ impl StatefulWidget for SongTable {
         let below = ink + open as usize > rows_area.height as usize;
         if !trad_rows {
             fade_edges(buf, rows_area, bg, above, below);
-        } else if end - offset >= TRAD_FADE_SONGS {
+        } else {
             // Tall rows fade a whole song at a time.
             let last = (end - offset - 1) as u16 * row_height;
             for (_, y) in [(above, 0), (below, last)]

@@ -4,8 +4,12 @@ use crate::{
 };
 use ratatui::layout::{Constraint, Layout, Rect};
 
-const ROOMY: u16 = 30;
+pub const TRADITIONAL_MIN_HEIGHT: u16 = 24;
+pub const TRADITIONAL_MIN_WIDTH: u16 = 70;
+const SIDEBAR_MIN: u16 = 20;
 const TALL: u16 = 36;
+const STRIP: u16 = 5;
+const TALL_STRIP: u16 = 7;
 
 pub struct LayoutTraditional {
     pub sidebar: Rect,
@@ -16,7 +20,6 @@ pub struct LayoutTraditional {
 
 impl LayoutTraditional {
     pub fn new(area: Rect, state: &mut UiState) -> Self {
-        // Three rows of text beside the wave, a gap above and one below if there's room.
         // Tall windows get a bigger wave, but the bar is one row at any size.
         let bar = matches!(
             state.viz.get_progress_display(),
@@ -24,9 +27,11 @@ impl LayoutTraditional {
         );
         let prog_height = match state.metrics.is_active() {
             false => 0,
-            true if area.height < ROOMY => 4,
-            true if area.height < TALL || bar => 5,
-            true => 7,
+            true if bar => STRIP,
+            // One row at a time, so the lists don't grow as the window shrinks.
+            true => (area.height + TALL_STRIP)
+                .saturating_sub(TALL)
+                .clamp(STRIP, TALL_STRIP),
         };
 
         let search_height = match state.get_mode() == Mode::Search {
@@ -37,8 +42,11 @@ impl LayoutTraditional {
         let [upper_block, widget] =
             Layout::vertical([Constraint::Min(8), Constraint::Length(prog_height)]).areas(area);
 
+        let min_width = (SIDEBAR_MIN * 100).div_ceil(area.width.max(1)).min(49);
+        state.nav.sidebar.min_width = min_width;
+
         let [sidebar, upper_block] = Layout::horizontal([
-            Constraint::Percentage(state.nav.sidebar.width),
+            Constraint::Percentage(state.nav.sidebar.width.max(min_width)),
             Constraint::Fill(1),
         ])
         .areas(upper_block);

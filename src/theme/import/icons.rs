@@ -11,4 +11,7 @@ pub struct IconScheme {
     pub selected: Option<String>,
     pub expanded: Option<String>,
     pub collapsed: Option<String>,
+    pub sort: Option<String>,
+    pub albums: Option<String>,
+    pub playlists: Option<String>,
 }

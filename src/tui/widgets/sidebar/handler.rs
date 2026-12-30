@@ -31,7 +31,19 @@ impl StatefulWidget for SideBarHandler {
         let bg = surface(state, theme);
 
         let len = state.nav.sidebar.rows.len();
-        let offset = state.nav.sidebar.pos.offset().min(len.saturating_sub(1));
+        let block = create_sidebar_block(state, theme);
+        let inner = block.inner(area);
+
+        // A taller window scrolls back rather than leave space under the last row.
+        let mut room = inner.height;
+        let fits = (state.nav.sidebar.rows.iter().rev())
+            .map_while(|row| {
+                room = room.checked_sub(state.row_height(row))?;
+                Some(())
+            })
+            .count()
+            .max(1);
+        let offset = (state.nav.sidebar.pos.offset()).min(len.saturating_sub(fits));
         let selected = state.nav.sidebar.pos.selected();
         let sel = selected.unwrap_or(offset).min(len.saturating_sub(1));
         let reach = area.height as usize + 1;
@@ -44,8 +56,6 @@ impl StatefulWidget for SideBarHandler {
             .map(|(i, row)| render_row(row, state, area, theme, selected == Some(start + i)))
             .collect();
 
-        let block = create_sidebar_block(state, theme, area);
-        let inner = block.inner(area);
         let (mark, cursor_bg) = (theme.accent, theme.cursor_bg());
 
         let list = create_standard_list(items, area, block);

@@ -3,14 +3,15 @@ use crate::config::CURSOR;
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    style::Color,
+    style::{Color, Style},
     text::{Line, Span},
 };
 use std::{f32::consts::PI, sync::LazyLock, time::Instant};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 const PEAK: f32 = 0.8;
-const FADE: [f32; 3] = [0.80, 0.65, 0.40];
+const FADE: [f32; 4] = [0.80, 0.65, 0.40, 0.0];
+const FADE_SHARE: f32 = 0.2;
 
 pub struct Sweep {
     pub sweep_seconds: f32,
@@ -192,22 +193,25 @@ pub fn fade_area(buf: &mut Buffer, area: Rect, bg: Color, t: f32) {
 }
 
 pub fn fade_edges(buf: &mut Buffer, inner: Rect, bg: Color, above: bool, below: bool) {
-    if inner.height > 7 {
-        for (i, t) in FADE.into_iter().enumerate() {
-            let i = i as u16;
-            let rows = [(above, inner.top() + i), (below, inner.bottom() - 1 - i)];
-            for (_, y) in rows.into_iter().filter(|(on, _)| *on) {
-                fade_area(
-                    buf,
-                    Rect {
-                        y,
-                        height: 1,
-                        ..inner
-                    },
-                    bg,
-                    t,
-                );
-            }
+    // Short lists start further along the fade, so it eases off as they shrink.
+    let last = FADE.len() - 1;
+    let start = last as f32 - (inner.height as f32 * FADE_SHARE).min(last as f32);
+    for i in 0..(last as f32 - start).ceil() as u16 {
+        let at = start + i as f32;
+        let from = FADE[at as usize];
+        let t = from + (FADE[(at as usize + 1).min(last)] - from) * at.fract();
+        let rows = [(above, inner.top() + i), (below, inner.bottom() - 1 - i)];
+        for (_, y) in rows.into_iter().filter(|(on, _)| *on) {
+            fade_area(
+                buf,
+                Rect {
+                    y,
+                    height: 1,
+                    ..inner
+                },
+                bg,
+                t,
+            );
         }
     }
 }
@@ -216,30 +220,45 @@ const FADE_CELLS: usize = 4;
 
 /// Cuts a name to the room it has, with its last few cells fading out.
 pub fn fade_out(name: Span<'static>, room: usize, bg: Color, is_dark: bool) -> Vec<Span<'static>> {
-    if name.width() <= room {
-        return vec![name];
+    fade_out_spans(vec![name], room, bg, is_dark)
+}
+
+pub fn fade_out_spans(
+    name: Vec<Span<'static>>,
+    room: usize,
+    bg: Color,
+    is_dark: bool,
+) -> Vec<Span<'static>> {
+    if name.iter().map(Span::width).sum::<usize>() <= room {
+        return name;
     }
     let steps = FADE_CELLS.min(room / 2);
-    let mut spans = Vec::with_capacity(steps + 1);
-    let (mut kept, mut used) = (String::new(), 0);
+    let mut spans = Vec::new();
+    let mut used = 0;
 
-    for ch in name.content.chars() {
-        let end = used + UnicodeWidthChar::width(ch).unwrap_or(0);
-        if end > room {
+    let chars = (name.iter()).flat_map(|s| s.content.chars().map(|ch| (ch, s.style)));
+    for (ch, style) in chars {
+        used += UnicodeWidthChar::width(ch).unwrap_or(0);
+        if used > room {
             break;
         }
-        match (end + steps).saturating_sub(room) {
-            0 => kept.push(ch),
+        let style = match (used + steps).saturating_sub(room) {
+            0 => style,
             step => {
                 let strength = 1.0 - step as f32 / (steps + 1) as f32;
-                let color = fade_into(bg, is_dark, name.style.fg.unwrap_or_default(), strength);
-                spans.push(Span::styled(ch.to_string(), name.style.fg(color)));
+                style.fg(fade_into(bg, is_dark, style.fg.unwrap_or_default(), strength))
             }
-        }
-        used = end;
+        };
+        push_char(&mut spans, ch, style);
     }
-    spans.insert(0, Span::styled(kept, name.style));
     spans
+}
+
+pub fn push_char(spans: &mut Vec<Span<'static>>, ch: char, style: Style) {
+    match spans.last_mut() {
+        Some(span) if span.style == style => span.content.to_mut().push(ch),
+        _ => spans.push(Span::styled(ch.to_string(), style)),
+    }
 }
 
 #[cfg(test)]

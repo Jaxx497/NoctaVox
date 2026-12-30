@@ -98,7 +98,7 @@ fn import(input: &str, name: Option<String>) -> Result<()> {
         println!("No songs matched, so no playlist was created");
     } else {
         transfer::create_playlist(&mut db, &name, matched.ids)?;
-        println!("Imported {found} of {total} songs to \"{name}\"");
+        println!("Imported {found} of {} to \"{name}\"", song_count(total));
     }
 
     if !matched.missed.is_empty() {
@@ -112,6 +112,13 @@ fn import(input: &str, name: Option<String>) -> Result<()> {
     }
 
     Ok(())
+}
+
+fn song_count(n: usize) -> String {
+    match n {
+        1 => "1 song".to_string(),
+        n => format!("{n} songs"),
+    }
 }
 
 fn export(playlist: &str, output: Option<&str>) -> Result<()> {
@@ -140,7 +147,7 @@ fn export(playlist: &str, output: Option<&str>) -> Result<()> {
 
     let shown = std::path::absolute(&file).unwrap_or(file);
     let shown = strip_win_prefix(&shown.to_string_lossy());
-    println!("Wrote {} songs to {shown}", songs.len());
+    println!("Wrote {} to {shown}", song_count(songs.len()));
     Ok(())
 }
 

@@ -12,7 +12,8 @@ pub struct Sidebar {
     pub rows: Vec<SidebarRow>,
     pub pos: ListState,
     pub prev_folds: Vec<SidebarRow>,
-    pub width: u16, // as a percentage
+    pub width: u16,     // as a percentage
+    pub min_width: u16, // the same, set by the window
 }
 
 impl Sidebar {
@@ -24,6 +25,7 @@ impl Sidebar {
             pos: ListState::default().with_selected(Some(0)),
             prev_folds: Vec::with_capacity(2),
             width: 30,
+            min_width: 0,
         }
     }
 }
@@ -289,6 +291,8 @@ impl UiState {
     }
 
     pub fn adjust_sidebar_size(&mut self, delta: isize) {
-        self.nav.sidebar.width = (self.nav.sidebar.width as isize + delta).clamp(8, 49) as u16;
+        let sidebar = &mut self.nav.sidebar;
+        let shown = sidebar.width.max(sidebar.min_width) as isize;
+        sidebar.width = (shown + delta).clamp(sidebar.min_width as isize, 49) as u16;
     }
 }

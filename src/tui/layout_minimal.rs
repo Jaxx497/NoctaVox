@@ -17,13 +17,14 @@ const MIN_WINDOW_WIDTH: u16 = 56;
 const MAX_WINDOW_WIDTH: u16 = 90;
 const TALL: u16 = 40;
 const ROOMY: u16 = 28;
-const SHORT: u16 = 20;
+const SHORT: u16 = 21;
+const HEADER_MAX: u16 = 6;
+const SHORT_LIST_MAX: u16 = 13;
 
 impl LayoutMinimal {
     pub fn new(area: Rect, state: &mut UiState) -> Self {
         let h = area.height;
-        // The list's own bottom edge is the other row of this gap.
-        let widget_pad = (h >= 20) as u16 + state.borders_enabled() as u16;
+        let widget_pad = (h >= 19) as u16 + state.borders_enabled() as u16;
 
         let searching = matches!(state.get_mode(), Mode::Search);
         let search_height = match (searching, state.borders_enabled()) {
@@ -32,7 +33,6 @@ impl LayoutMinimal {
             (true, false) => 2,
         };
 
-        // Wave, space, song, bottom row. The title folds into the trail before these shrink.
         let wave_max = (h.saturating_sub(8) / 4).clamp(1, if h > TALL { 5 } else { 4 });
         let wave_gap = (h >= 23) as u16;
         let height_with = |wave: u16| wave + wave_gap + 1 + 1;
@@ -61,7 +61,7 @@ impl LayoutMinimal {
             },
         };
 
-        let upper_pad = (h.saturating_sub(11) / 5).min(h * 15 / 100);
+        let upper_pad = (h.saturating_sub(12) / 5).min(h * 15 / 100);
 
         let [_upper_pad, middle, widget] = Layout::vertical([
             Constraint::Length(upper_pad),
@@ -74,23 +74,23 @@ impl LayoutMinimal {
         // The top is placed as if the tallest widget were showing, so it never moves.
         let steady_room = h.saturating_sub(upper_pad + widget_pad + tallest_widget);
         let wanted = (item_count + 2).min(u16::MAX as usize / 2) as u16 + search_height;
-        let full = BreadCrumbs::height(state);
-        let bc = match searching {
-            true => 1 + (h >= SHORT) as u16,
-            false if h >= ROOMY || (h >= SHORT && full + wanted <= steady_room) => full,
-            false => 1,
+        // The header gives up its rows one at a time, and the title folds when it no longer fits.
+        let header = match (searching, BreadCrumbs::height(state)) {
+            (true, _) => 1 + (h >= SHORT) as u16,
+            (false, 1) => 1,
+            (false, full) if h >= ROOMY => {
+                steady_room.saturating_sub(wanted).clamp(full, HEADER_MAX)
+            }
+            _ => {
+                let list = wanted.min(SHORT_LIST_MAX - 2 * state.borders_enabled() as u16);
+                steady_room.saturating_sub(list).clamp(1, HEADER_MAX)
+            }
         };
 
-        let block_h = wanted.min(room.saturating_sub(bc));
-        let lead = match searching {
-            true => 0,
-            // One more row on each side of the title. A border already sets the list apart.
-            false if bc > 1 && steady_room >= bc + wanted + 2 => 2 - state.borders_enabled() as u16,
-            false => 0,
-        };
+        let block_h = wanted.min(room.saturating_sub(header));
 
         let [bread_crumbs, upper_block, _gap] = Layout::vertical([
-            Constraint::Length(bc + lead),
+            Constraint::Length(header),
             Constraint::Length(block_h),
             Constraint::Min(widget_pad),
         ])

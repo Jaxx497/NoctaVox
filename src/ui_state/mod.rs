@@ -41,7 +41,7 @@ use crate::{
     visualization::Visualizer,
 };
 
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 pub enum LayoutStyle {
     Traditional,
     Minimal,
@@ -78,6 +78,8 @@ pub struct UiState {
     pub(crate) theme: ThemeManager,
 
     pub(crate) layout: LayoutStyle,
+    picked_layout: LayoutStyle,
+    small_window: bool,
     pub(crate) stats: VoxStats,
     pub(crate) viz: Visualizer,
 

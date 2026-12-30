@@ -144,18 +144,6 @@ pub fn get_readable_duration(duration: Duration, style: DurationStyle) -> String
     }
 }
 
-fn truncate_with_ellipsis(s: &str, limit: usize) -> String {
-    match s.width() > limit {
-        true => {
-            truncate_at_last_space(s, limit.saturating_sub(1))
-                .trim_end_matches([' ', ',', ':', '('])
-                .to_string()
-                + "…"
-        }
-        false => s.to_string(),
-    }
-}
-
 fn truncate_at_last_space(s: &str, limit: usize) -> String {
     if s.width() <= limit {
         return s.to_string();

@@ -101,7 +101,7 @@ impl UiState {
             sidebar_percentage: self.nav.sidebar.width,
 
             theme_name: self.theme.active.name.to_owned(),
-            layout: self.layout.to_string(),
+            layout: self.picked_layout.to_string(),
             borders: Some(self.theme.borders),
 
             song_selection: self.nav.table_pos.selected(),
@@ -153,7 +153,7 @@ impl UiState {
         }
 
         let ui_snapshot = UiSnapshot::from_values(ui_pairs);
-        self.layout = LayoutStyle::from_snapshot(&ui_snapshot.layout);
+        self.picked_layout = LayoutStyle::from_snapshot(&ui_snapshot.layout);
         self.theme.borders = ui_snapshot.borders.unwrap_or(false);
 
         let saved = self.theme.find_theme_by_name(&ui_snapshot.theme_name);

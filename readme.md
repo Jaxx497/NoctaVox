@@ -160,11 +160,14 @@ playing = "♫"           # Now-playing marker
 paused = "󰏤"            # Paused marker
 queued = ""            # Queued-track marker
 repeat = ""            # Repeat indicator
-upcoming = "󰐑"          # Up-next / queue icon
+upcoming = "next"       # Label for the next song, text or an icon
 selected = "󱕣"          # Multi-select marker
 decorator = "✧"         # Decorative glyph
 expanded = "▾"          # Sidebar header, expanded
 collapsed = "▸"         # Sidebar header, collapsed
+sort = "󰒿"              # Album sort marker
+albums = "󰀥"            # Stands in for "Library › Albums" when space is tight
+playlists = "󰲸"         # Stands in for "Library › Playlists" when space is tight
 ```
 
 Icons resolve in three tiers: a theme's `[icons]` section wins, then your
@@ -172,9 +175,18 @@ Icons resolve in three tiers: a theme's `[icons]` section wins, then your
 through to the next tier.
 
 > [!TIP]
-> Many default icons are Nerd Font glyphs. If they render as tofu boxes, either
-> switch your terminal to a patched font or override those fields with
-> plain Unicode (e.g.`expanded = "v"` and `collapsed = ">"`) 
+> Some default icons are Nerd Font glyphs. If they render as tofu boxes, either
+> switch your terminal to a patched font or use plain ones instead:
+> ```toml
+> [icons]
+> paused = "‖"
+> queued = "+"
+> repeat = "↻"
+> selected = "*"
+> sort = "↓"
+> albums = "Albums"
+> playlists = "Playlists"
+> ```
 
 > [!WARNING]
 > A mistyped field name or a wrong-typed value invalidates the **entire**
