@@ -4,11 +4,17 @@
 
 
 ### Added:
+- *(playlists)* import M3U and/or CSV with `i` (in app) or `-i` (cli)
+- *(playlists)* export M3U and/or CSV with `e` (in app) or `-e` (cli)
 - *(media controls)* Now supports jumping to position in song
 - *(example themes)* Added many new example themes
 
 
 ### Changed:
+- *(cli)* `-i` and `-e` now take the file or playlist as arguments instead of
+  prompting for them
+- *(playlists)* exports go to the current folder by default (was the noctavox
+  config folder) and ask before replacing a file
 - *(database)* bumped rusqlite to 0.44.0, higher sqlite version
 - *(errors)* clearer error messages
 - *(history)* fixed edge case where songs would be ignored/poorly ordered
@@ -45,11 +51,15 @@ mode, and the popups. A number of new themes have been added to the
 - *(sidebar & tracklist)* fade text near edges
 - *(search)* cleaner search results (traditional & minimal)
 - *(textbox)* new text box styling
+- *(popups)* long text in input boxes scrolls instead of wrapping out of sight
 - *(selection)* selection bar is more subtle
 
 ### Removed:
 
+- *(addons)* removed all addon support
+- *(playlists)* JSON export, and choosing which columns a CSV export has
 - *(keymap hints)*- on all panes except popups
+- *(icons)* selector icon is now a cursor across all builds
 - *(themes)* `borders.display` no longer read by theme file (ignored in old files)
 - *(themes)* unsatisfactory themes from `theme_examples`
 

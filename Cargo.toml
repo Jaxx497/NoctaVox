@@ -15,6 +15,7 @@ readme = "README.md"
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 crossbeam-channel = "0.5.17"
+csv = "1.4.0"
 dirs = "7.0.0"
 indexmap = "2.15.0"
 nohash-hasher = "0.2.0"

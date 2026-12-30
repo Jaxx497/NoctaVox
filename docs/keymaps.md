@@ -136,13 +136,15 @@ fold) or **leaves** (an album or a playlist).
 #### Playlist Rows
 
 These apply when a playlist row is selected. `c` works from anywhere in the
-sidebar.
+sidebar, and `i` from anywhere under Playlists.
 
 | Action      | Keymap |
 | ----------- | ----------- |
 | Create New Playlist | `c` |
 | Rename Playlist | `r` |
 | Delete Playlist | `x` |
+| Import Playlist | `i` |
+| Export Playlist | `e` |
 
 > **Note:** Add an entire album or playlist to the queue by pressing `q`
 > directly from the sidebar pane. If nothing is playing, then the first element

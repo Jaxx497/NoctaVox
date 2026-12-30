@@ -2,7 +2,7 @@ use super::{AlbumSort, Mode, Pane, TableSort, UiState};
 use crate::{
     key_handler::{Director, Incrementor},
     library::{Album, Playlist, SimpleSong, SongInfo},
-    ui_state::{NodeKey, PopupType, Root, Sidebar, domain::RowKind},
+    ui_state::{NodeKey, PlaylistAction, PopupType, Root, Sidebar, domain::RowKind},
 };
 use anyhow::{Context, Result, anyhow, bail};
 use indexmap::IndexSet;
@@ -467,6 +467,7 @@ impl UiState {
 
         let list_len = match popup_type {
             PopupType::Settings(_) => self.get_roots().len(),
+            PopupType::Playlist(PlaylistAction::Done { missed, .. }) => missed.len(),
             PopupType::Playlist(_) => self.playlists.len(),
             PopupType::ThemeManager => self.theme.theme_lib.len(),
             _ => return,
@@ -491,6 +492,7 @@ impl UiState {
 
         let list_len = match popup_type {
             PopupType::Settings(_) => self.get_roots().len(),
+            PopupType::Playlist(PlaylistAction::Done { missed, .. }) => missed.len(),
             PopupType::Playlist(_) => self.playlists.len(),
             PopupType::ThemeManager => self.theme.theme_lib.len(),
             _ => return,

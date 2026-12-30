@@ -1,10 +1,12 @@
 use super::{Pane, UiState};
-use crate::library::{SimpleSong, SongInfo};
+use crate::{
+    fold,
+    library::{SimpleSong, SongInfo},
+};
 use ratatui::{crossterm::event::KeyEvent, style::Style};
 use ratatui_textarea::{TextArea, WrapMode};
 use rayon::prelude::*;
 use std::{collections::HashMap, ops::Range, sync::Arc};
-use unicode_normalization::char::{decompose_canonical, is_combining_mark};
 
 const MATCH_LIMIT: usize = 1024;
 
@@ -248,36 +250,6 @@ fn match_spans(song: &SimpleSong, query: &str, words: &[&str]) -> MatchSpans {
         artist,
         album,
     }
-}
-
-/// Lowercase, without accents or punctuation, and which char each byte came from.
-fn fold(s: &str) -> (String, Vec<u32>) {
-    let mut folded = String::with_capacity(s.len());
-    let mut origins = Vec::with_capacity(s.len());
-    let symbols_only = !s.chars().any(char::is_alphanumeric);
-
-    for (i, c) in s.chars().enumerate() {
-        decompose_canonical(c, |d| match d {
-            '\'' | '’' | '.' if !symbols_only => (),
-            _ if is_combining_mark(d) => (),
-            _ if d.is_alphanumeric() || (symbols_only && !d.is_whitespace()) => {
-                for lower in d.to_lowercase() {
-                    folded.push(lower);
-                    origins.resize(folded.len(), i as u32);
-                }
-            }
-            _ if folded.is_empty() || folded.ends_with(' ') => (),
-            _ => {
-                folded.push(' ');
-                origins.push(i as u32);
-            }
-        });
-    }
-
-    let len = folded.trim_end().len();
-    folded.truncate(len);
-    origins.truncate(len);
-    (folded, origins)
 }
 
 #[cfg(test)]

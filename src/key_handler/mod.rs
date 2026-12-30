@@ -90,6 +90,13 @@ pub enum Action {
     RenamePlaylist,
     RenamePlaylistConfirm,
 
+    ImportPlaylist,
+    ImportPlaylistConfirm,
+    PopupNextField,
+
+    ExportPlaylist,
+    ExportPlaylistConfirm,
+
     ShiftPosition(Incrementor),
     ShuffleElements,
 

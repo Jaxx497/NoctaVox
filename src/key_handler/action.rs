@@ -189,6 +189,7 @@ fn handle_sidebar(key: &KeyEvent, state: &UiState) -> Option<Action> {
     let kind = state.selected_row().map(|r| &r.kind);
     let is_header = matches!(kind, Some(RowKind::Category(_) | RowKind::Artist { .. }));
     let is_pl_leaf = matches!(kind, Some(RowKind::Playlist(_)));
+    let in_playlists = is_pl_leaf || matches!(kind, Some(RowKind::Category(Root::Playlist)));
 
     match (key.modifiers, key.code) {
         (X, Enter) => Some(match is_header {
@@ -219,6 +220,8 @@ fn handle_sidebar(key: &KeyEvent, state: &UiState) -> Option<Action> {
         (X, Char('c')) => Some(Action::CreatePlaylist),
         (X, Char('r')) if is_pl_leaf => Some(Action::RenamePlaylist),
         (X, Char('x')) if is_pl_leaf => Some(Action::DeletePlaylist),
+        (X, Char('i')) if in_playlists => Some(Action::ImportPlaylist),
+        (X, Char('e')) if is_pl_leaf => Some(Action::ExportPlaylist),
 
         _ => None,
     }
@@ -338,6 +341,25 @@ fn handle_playlist(key: &KeyEvent, variant: &PlaylistAction) -> Option<Action> {
         Rename => match key.code {
             Enter => Some(Action::RenamePlaylistConfirm),
             _ => Some(Action::PopupInput(*key)),
+        },
+        Import => match key.code {
+            Enter => Some(Action::ImportPlaylistConfirm),
+            Tab | BackTab | Up | Down => Some(Action::PopupNextField),
+            _ => Some(Action::PopupInput(*key)),
+        },
+        Done { .. } => match key.code {
+            Up | Char('k') => Some(Action::PopupScroll(Incrementor::Up)),
+            Down | Char('j') => Some(Action::PopupScroll(Incrementor::Down)),
+            Enter => Some(Action::ClosePopup),
+            _ => None,
+        },
+        Export => match key.code {
+            Enter => Some(Action::ExportPlaylistConfirm),
+            _ => Some(Action::PopupInput(*key)),
+        },
+        Overwrite(_) => match key.code {
+            Enter => Some(Action::ExportPlaylistConfirm),
+            _ => None,
         },
     }
 }

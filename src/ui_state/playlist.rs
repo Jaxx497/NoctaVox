@@ -1,8 +1,10 @@
 use crate::{
     library::{Playlist, PlaylistSong},
+    strip_win_prefix, transfer,
     ui_state::{NodeKey, PopupType, Root, UiState},
 };
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
+use std::path::{Path, PathBuf};
 
 #[derive(PartialEq, Clone)]
 pub enum PlaylistAction {
@@ -11,6 +13,18 @@ pub enum PlaylistAction {
     Delete,
     Rename,
     CreateWithSongs,
+    Import,
+    /// How an import or export went
+    Done {
+        title: &'static str,
+        summary: String,
+        path: String,
+        /// What follows the path: ("to ", playlist) after an import
+        to: Option<(&'static str, String)>,
+        missed: Vec<String>,
+    },
+    Export,
+    Overwrite(PathBuf),
 }
 
 impl UiState {
@@ -41,24 +55,32 @@ impl UiState {
         Ok(())
     }
 
-    pub fn create_playlist_popup(&mut self) {
-        self.show_popup(PopupType::Playlist(PlaylistAction::Create));
+    pub(crate) fn name_taken(&self, name: &str) -> bool {
+        let name = name.to_lowercase();
+        self.playlists
+            .values()
+            .any(|p| p.name.to_lowercase() == name)
     }
 
-    pub fn create_playlist(&mut self) -> Result<()> {
+    /// The typed name, if a new playlist can have it.
+    fn new_playlist_name(&self) -> Result<String> {
         let name = self.get_popup_string();
 
         if name.is_empty() {
             bail!("Give the playlist a name first");
         }
-
-        if self
-            .playlists
-            .values()
-            .any(|p| p.name.to_lowercase() == name.to_lowercase())
-        {
+        if self.name_taken(&name) {
             bail!("You already have a playlist with that name");
         }
+        Ok(name)
+    }
+
+    pub fn create_playlist_popup(&mut self) {
+        self.show_popup(PopupType::Playlist(PlaylistAction::Create));
+    }
+
+    pub fn create_playlist(&mut self) -> Result<()> {
+        let name = self.new_playlist_name()?;
 
         self.db_worker.create_playlist(name)?;
 
@@ -182,19 +204,7 @@ impl UiState {
     }
 
     pub fn create_playlist_with_songs(&mut self) -> Result<()> {
-        let name = self.get_popup_string();
-
-        if name.is_empty() {
-            bail!("Give the playlist a name first");
-        }
-
-        if self
-            .playlists
-            .values()
-            .any(|p| p.name.to_lowercase() == name.to_lowercase())
-        {
-            bail!("You already have a playlist with that name");
-        }
+        let name = self.new_playlist_name()?;
 
         self.db_worker.create_playlist(name)?;
         self.get_playlists()?;
@@ -222,4 +232,132 @@ impl UiState {
         self.close_popup();
         Ok(())
     }
+
+    pub fn import_playlist_popup(&mut self) {
+        self.show_popup(PopupType::Playlist(PlaylistAction::Import));
+    }
+
+    /// `stem`, numbered if a playlist already has it.
+    fn free_name(&self, stem: &str) -> String {
+        let mut name = stem.to_string();
+        let mut copy = 2;
+        while self.name_taken(&name) {
+            name = format!("{stem} {copy}");
+            copy += 1;
+        }
+        name
+    }
+
+    /// Fills the name field once the path points at a playlist file.
+    pub(super) fn suggest_playlist_name(&mut self) {
+        let stem = transfer::user_path(&self.get_popup_string())
+            .and_then(|file| transfer::playlist_name(&file));
+        let name = stem.map(|s| self.free_name(&s)).unwrap_or_default();
+
+        self.popup.name.clear();
+        self.popup.name.insert_str(name);
+    }
+
+    pub fn import_playlist(&mut self) -> Result<()> {
+        let file = transfer::user_path(&self.get_popup_string())?;
+        let stem = transfer::playlist_name(&file)?;
+        let typed = self.popup.name.lines()[0].trim().to_string();
+        let name = match typed.is_empty() {
+            true => self.free_name(&stem),
+            false => typed,
+        };
+        // The popup already says so, and stays open to fix it
+        if self.name_taken(&name) {
+            return Ok(());
+        }
+
+        let songs = self.library.get_songs_map();
+        let matched = transfer::match_file(&file, songs, &self.db_worker)?;
+        let (found, total) = (matched.ids.len(), matched.total());
+
+        if found > 0 {
+            let id = transfer::create_playlist(&mut self.db_worker, &name, matched.ids)?;
+            self.get_playlists()?;
+            self.rebuild_rows();
+            self.select_by_key(&NodeKey::Playlist(id));
+            self.set_legal_songs();
+        }
+
+        let summary = format!("Imported {found} of {total} {} from:", songs_word(total));
+        let to = match found {
+            0 => ("No playlist created", String::new()),
+            _ => ("to ", name),
+        };
+        let mut missed = matched.missed;
+        if matched.unreadable > 0 {
+            missed.push(format!("{} unreadable rows", matched.unreadable));
+        }
+
+        self.show_popup(PopupType::Playlist(PlaylistAction::Done {
+            title: "Import Playlist",
+            summary,
+            path: shown_path(&file),
+            to: Some(to),
+            missed,
+        }));
+        Ok(())
+    }
+
+    pub fn export_playlist_popup(&mut self) {
+        let Some(playlist) = self.get_selected_playlist() else {
+            return;
+        };
+        let file = transfer::default_file_name(&playlist.name);
+        let path = std::env::current_dir()
+            .map(|dir| dir.join(&file))
+            .unwrap_or_else(|_| file.into());
+        let path = strip_win_prefix(&path.to_string_lossy());
+
+        self.show_prefilled(PopupType::Playlist(PlaylistAction::Export), &path);
+    }
+
+    /// Writes the export, asking first if a file is in the way.
+    pub fn export_playlist(&mut self) -> Result<()> {
+        let playlist = self
+            .get_selected_playlist()
+            .context("No playlist selected")?;
+        let songs = playlist.get_tracklist();
+
+        let file = match &self.popup.current {
+            PopupType::Playlist(PlaylistAction::Overwrite(file)) => file.clone(),
+            _ => {
+                let typed = transfer::user_path(&self.get_popup_string())?;
+                let file = transfer::export_path(typed, &playlist.name);
+                transfer::check_format(&file)?;
+                if file.is_file() {
+                    self.show_popup(PopupType::Playlist(PlaylistAction::Overwrite(file)));
+                    return Ok(());
+                }
+                file
+            }
+        };
+
+        transfer::export(&file, &songs, &self.db_worker.get_song_paths()?)?;
+
+        self.show_popup(PopupType::Playlist(PlaylistAction::Done {
+            title: "Export Playlist",
+            summary: format!("Exported {} {} to:", songs.len(), songs_word(songs.len())),
+            path: shown_path(&file),
+            to: None,
+            missed: Vec::new(),
+        }));
+        Ok(())
+    }
+}
+
+fn songs_word(count: usize) -> &'static str {
+    match count {
+        1 => "song",
+        _ => "songs",
+    }
+}
+
+fn shown_path(file: &Path) -> String {
+    let full = std::path::absolute(file).unwrap_or_else(|_| file.to_path_buf());
+    strip_win_prefix(&full.to_string_lossy())
 }

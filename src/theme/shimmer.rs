@@ -1,4 +1,5 @@
 use super::{fade_color, fade_into, interpolate_color};
+use crate::config::CURSOR;
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -173,13 +174,13 @@ pub fn paint_cursor(
     }
     Bar::SELECTION.paint(buf, bar, from, to, shimmer.then(animation_time));
     for y in bar.top()..bar.bottom() {
-        buf[(bar.x, y)].set_symbol("▌").set_fg(mark);
+        buf[(bar.x, y)].set_symbol(CURSOR).set_fg(mark);
     }
 }
 
 pub fn paint_rail(buf: &mut Buffer, rail: Rect, color: Color) {
     for pos in rail.intersection(buf.area).positions() {
-        buf[pos].set_symbol("▌").set_fg(color);
+        buf[pos].set_symbol(CURSOR).set_fg(color);
     }
 }
 

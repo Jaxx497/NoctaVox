@@ -58,6 +58,12 @@ impl NoctaVox {
             Action::DeletePlaylist  => self.ui.delete_playlist_popup(),
             Action::DeletePlaylistConfirm => self.ui.delete_playlist()?,
 
+            Action::ImportPlaylist  => self.ui.import_playlist_popup(),
+            Action::ImportPlaylistConfirm => self.ui.import_playlist()?,
+
+            Action::ExportPlaylist  => self.ui.export_playlist_popup(),
+            Action::ExportPlaylistConfirm => self.ui.export_playlist()?,
+
             // Queue
             Action::QueueSong       => self.queue_handler(None)?,
             Action::QueueMany{sel_type, shuffle} => self.queue_selection(sel_type, shuffle)?,
@@ -94,6 +100,7 @@ impl NoctaVox {
             Action::ShowStats       => self.ui.show_stats_popup()?,
             Action::ShowKeymaps     => self.ui.show_keymap_guide(),
             Action::PopupInput(key) => self.ui.process_popup_input(&key),
+            Action::PopupNextField  => self.ui.next_popup_field(),
             Action::ClosePopup      => self.ui.close_popup(),
             Action::SoftReset       => self.ui.soft_reset(),
             Action::UpdateLibrary   => self.update_library()?,

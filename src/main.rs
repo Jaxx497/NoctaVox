@@ -1,4 +1,4 @@
-use noctavox::addons::parse_args;
+use noctavox::cli::parse_args;
 use std::io::Write;
 
 fn main() {

@@ -91,7 +91,7 @@ A theme file may contain the following sections:
 [progress.spectrum]         # Settings for spectrum widget      (overrides [progress])
 
 [meta]                      # Theme metadata (dark hint, author, name)
-[icons]                     # Glyph overrides (decorator, selector, ...)
+[icons]                     # Glyph overrides (decorator, playing, ...)
 ```
 
 --------------------------------------------------
@@ -239,7 +239,6 @@ field you omit falls back to your global config, then to the built-in default.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | decorator | string | ✧ | Decorative glyph |
-| selector | string | ⮞ | Selection arrow (list highlight) |
 | playing | string | ♫ | Now-playing marker |
 | paused | string | 󰏤 | Paused marker |
 | queued | string |  | Queued-track marker |

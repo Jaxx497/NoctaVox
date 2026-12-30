@@ -17,8 +17,8 @@ terminal workflows.**
 - Gapless playback
 - Queue support
 - Playlist management
+- Import/Export Playlists (M3U and CSV)
 - ReplayGain support
-- Import/Export Playlists*
 - Multi-format audio ```mp3, m4a, wav, flac, ogg, opus, aiff, alac, webm```
 - Live library reloading
 - Custom theming with hot reload
@@ -27,10 +27,8 @@ terminal workflows.**
 - Minimal-view mode (pictured below)
 - Smart search matches against title, album and artist
 - Waveform, oscilloscope, and spectrum visualizations
-- Integration with system media controls
-- No external dependencies required!
-
-> ***Note:** Requires plugin
+- Integration with system media controls\
+- **No external dependencies required!**
 
 ## Installation
 
@@ -98,8 +96,12 @@ NoctaVox contains a simple and easy to learn theming engine. The most recent
 specification for custom theming can be found by refering to the [theme
 specification](./docs/themes.md). 
 
-A set of pre-made themes can be installed with the `get-themes` script. No
-clone required — the script fetches the latest themes directly from GitHub.
+For those who want some premade themes, several are available in this
+repository. You can copy them over from
+[./docs/theme_examples/](), or with the get-themes script. 
+ 
+> [!WARNING]
+> Always verify scripts before running them on your machine!
 
 ##### Linux / macOS
 ```bash
@@ -117,9 +119,13 @@ NoctaVox allows for global configuration adjustments. This is an in-progress
 feature, expect breakage. To adjust the configurations, edit the `config.toml`
 file auto-generated inside of `$CONFIG/noctavox/`
 
-Omit any field to take its default — you only need to list what you're
-changing. Values outside a field's accepted range are clamped rather than
-rejected (`framerate = 9999` becomes `360`).
+Omit any non-required field to fallback on the default — you only need to list
+what you're changing. Values outside a field's accepted range are clamped
+rather than rejected (`framerate = 9999` becomes `360`).
+
+> [!WARNING]
+> As of NoctaVox 0.4.0, the `selector` field is no longer supported. If it's in
+> your config, please remove that line.
 
 ```toml
 [general]
@@ -144,13 +150,12 @@ history_capacity = 64   # INTEGER | Number of songs history table in db holds
 replay_gain = "off"     # STRING | enables reading of ReplayGain tags, specifies which tag to prioritize 
                         # default: "off" | accepts [ "track" | "album" | "off" ]
 
-broadcast = false       # BOOLEAN | enable broadcast features for scrobbling/Discord rich presence addons
+broadcast = false       # BOOLEAN | enable broadcast features for custom scrobbling/Discord RP addons
                         # default: false
 
 [icons]                 # Override the default glyphs used throughout the UI.
                         # Every field is optional; themes may override these
                         # per-theme via their own [icons] section.
-selector = "⮞"          # Selection arrow (list highlight)
 playing = "♫"           # Now-playing marker
 paused = "󰏤"            # Paused marker
 queued = ""            # Queued-track marker
@@ -166,49 +171,66 @@ Icons resolve in three tiers: a theme's `[icons]` section wins, then your
 `config.toml` `[icons]`, then the built-in default. Omit any field to fall
 through to the next tier.
 
-> **Note:** A mistyped field name or a wrong-typed value invalidates the
-> **entire** `config.toml`, not just the offending line — NoctaVox falls back
-> to all-defaults and reports the parse error in the buffer line on launch. So
-> if a setting you changed appears to have no effect, check for a typo
-> elsewhere in the file. Theme files differ here: unknown keys in a theme are
+> [!TIP]
+> Many default icons are Nerd Font glyphs. If they render as tofu boxes, either
+> switch your terminal to a patched font or override those fields with
+> plain Unicode (e.g.`expanded = "v"` and `collapsed = ">"`) 
+
+> [!WARNING]
+> A mistyped field name or a wrong-typed value invalidates the **entire**
+> `config.toml`, not just the offending line — NoctaVox falls back to the
+> default config values and reports the parse error in the buffer line on
+> launch. So if a setting you changed appears to have no effect, check for a
+> typo in the file. Theme files differ here: unknown keys in a theme are
 > ignored, never fatal.
 
-> **Tip:** Several defaults are Nerd Font glyphs. If they render as tofu boxes,
-> either switch your terminal to a patched font or override those fields with
-> plain Unicode — `expanded = "v"` and `collapsed = ">"` work fine.
 
-## Addons
+## Importing and Exporting Playlists
 
-**Addons will be deprecated and their functionality will be merged into the
-main project**
+> [!NOTE]
+> Importing and exporting are no longer addon functions, they're built in
+> directly. The interactive cli is gone, but playlists can be imported or
+> exported from the command line or in the app itself.
 
-NoctaVox supports addons. Official addons can be found in the
-[NoctaVox-Plugins](https://github.com/Jaxx497/NoctaVox-Plugins) repository.
+NoctaVox will import and export playlists from/to `.m3u` and `.m3u8` filetypes as
+well as `.csv` files (for compatibility with third-party Spotify and YouTube
+export tools). 
 
-Currently, the only official addon is the *Transpose* addon which enables users
-to import/export playlists. Once installed, users can invoke the import/export
-behavior with the CLI flags:
+**In the player**, focus on a specific playlist in the **sidebar** and press
+`i` to open the import pop-up, or `e` to open the export pop-up.
+
+**From the command line:**
 
 ```bash
-vox --import-playlist
-vox --export-playlist
+vox --import-playlist <FILE> [--name <NAME>]     # or -i
+vox --export-playlist <PLAYLIST> [FILE]          # or -e
 vox --list
 ```
 
-Installation is simple, drop the addon binary inside of the
-`$CONFIG/noctavox/addons` folder.
+When exporting without `FILE`, an export is written to `<PLAYLIST>.m3u` in the
+current folder. If you create a path and omit the extension, it will fallback
+to an `m3u`.
 
+When importing from a `csv`, the file path is matched against your library
+first. Failing that, the title must match, along with the artist, or the album
+and length. A file that contains no artist will attempt to match on title and
+length. CSV files need a header row with some of `Title`, `Artist`, `Album`,
+`Duration` and `Path` (the column names used by Exportify will work).
 
 ## About
 
 Supported formats: `mp3`, `m4a`, `wav`, `flac`, `alac`, `ogg`, `opus`, `aiff` and `webm`
 
-NoctaVox never overwrites user files and does not have any online capabilities.
-The program does rely on accurate tagging, and does not supply a method for
+NoctaVox never modifies your audio files and does not have any online
+capabilities. Exporting a playlist creates a file, and asks before replacing
+one.
+
+The program relies on accurate tagging, and does not supply a method for
 editting tags. It's strongly recommended that users ensure their libraries are
 properly tagged. 
 
-> **Tip:** NoctaVox supports hot reloading by pressing `Ctrl+u` or `F5` at any
+> [!TIP]
+> NoctaVox supports hot reloading by pressing `Ctrl+u` or `F5` at any
 > point during runtime. The reload will reflect updated metadata, new
 > additions, and removals, without needing to restart the runtime.
 
@@ -234,25 +256,21 @@ NoctaVox. Look into a tagging solution like beets or Mp3Tag.
 
 #### Can I edit tags within NoctaVox?
 
-No. NoctaVox's philosophy is based on a read-only basis (outside of it's own
-database). Such a functionality may exist in the future, but only as an
-*opt-in* function.
+No. NoctaVox treats your audio files as read-only. Such a functionality may
+exist in the future, but only as an *opt-in* function.
 
 #### Does NoctaVox collect user information?
 
 No, NoctaVox does not collect, record, or broadcast user information. The
-project contains no online capabilities nor does it write to user files. The
-only information that noctavox collects is stored within a client-side SQLite
+project contains no online capabilities nor does it modify your audio files.
+The only information that noctavox collects is stored within a client-side
 database which can be found in the users `$CONFIG/noctavox` directory
 (`./config/noctavox` on Linux and `C:/Users/{User}AppData/Roaming/noctavox` on
-Windows)
+Windows). This is the basis for most media players.
 
-#### Can I import and/or export my existing playlists?
+#### Can I import/export my playlists?
 
-Yes! [NoctaVox-Plugins](https://github.com/Jaxx497/NoctaVox-Plugins) houses the
-`nv-transpose` executable. This can be run on it's own or placed into the
-`$CONFIG/noctavox/addons` folder and run via `vox --import-playlist` or `vox
---export-playlist`
+Yes, see [Importing and Exporting Playlists](#importing-and-exporting-playlists).
 
 #### Does Noctavox support scrobbling or Discord Rich Presence?
 
@@ -260,23 +278,15 @@ There is no official functionality for either of these as of now. However, the
 database contains a view which would enable anyone to create their own system
 which broadcasts the necessary information. Connect to the `noctavox.db`
 database in `$CONFIG/noctavox` and use the `SELECT * FROM now_playing_v1` to
-access all relevant info. Info is updated on a per second basis. At some point,
-official addons will be published (hopefully).
+access all relevant info. Info is updated on a per second basis. 
 
-> **IMPORTANT:** Make sure to enable `broadcast = true` in the config.toml file
+> [!IMPORTANT]
+> Make sure to enable `broadcast = true` in the config.toml file
 
 #### NoctaVox crashed and now it won't launch. What should I do?
 
 `vox --reset` will destroy the existing database and internal configurations.
 If this doesn't fix the issues, file a bug report!
-
-## Roadmap 
-
-- Merge import/export playlist logic into main app
-- Custom keymaps
-- Write Scrobbling Addon
-- Write Discord Rich Presence Addon
-- Lyrics feature
 
 ## Other
 
@@ -295,5 +305,3 @@ management, user customization, cross-platform development and much more.
    ratatui principles in practice
  - [termusic](https://github.com/tramhao/termusic) - Excellent codebase from
    which lots of inspiration was drawn
-
-

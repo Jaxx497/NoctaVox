@@ -105,7 +105,18 @@ pub(super) fn popup_list(
     let width = longest.min(LIST_MAX_WIDTH) as u16;
     let size = (width, count.min(LIST_MAX_ROWS) as u16);
     let inner = popup_frame(area, buf, theme, title, hints, size);
+    popup_rows(inner, buf, theme, names, state);
+}
 
+/// The scrolling rows of a list popup.
+pub(super) fn popup_rows(
+    inner: Rect,
+    buf: &mut Buffer,
+    theme: &DisplayTheme,
+    names: Vec<String>,
+    state: &mut ListState,
+) {
+    let count = names.len();
     let room = inner.width as usize;
     let list = List::new(names.into_iter().map(|name| {
         let name = name.fg(theme.text_muted_lit);
@@ -147,13 +158,32 @@ pub(super) fn popup_input(
         Constraint::Length(1),
     ]));
 
-    label.fg(theme.text_primary).render(label_row, buf);
+    label.fg(theme.text_muted_lit).render(label_row, buf);
+    text_field((input_row, rule_row), buf, theme, input, true);
+}
+
+/// One input row and the line under it, lit while it's being typed in.
+pub(super) fn text_field(
+    (input_row, rule_row): (Rect, Rect),
+    buf: &mut Buffer,
+    theme: &DisplayTheme,
+    input: &mut TextArea<'static>,
+    focused: bool,
+) {
+    let cursor = match focused {
+        true => Style::new().fg(theme.accent).reversed(),
+        false => Style::new(),
+    };
     input.set_style(Style::new().fg(theme.text_primary).bold());
-    input.set_cursor_style(Style::new().fg(theme.accent).reversed());
+    input.set_cursor_style(cursor);
     input.set_placeholder_style(Style::new().fg(theme.text_muted));
     input.render(input_row, buf);
-    let rule = "─".repeat(rule_row.width as usize);
-    rule.fg(theme.accent).render(rule_row, buf);
+
+    let color = if focused { theme.accent } else { theme.border };
+    "─"
+        .repeat(rule_row.width as usize)
+        .fg(color)
+        .render(rule_row, buf);
 }
 
 pub(super) fn popup_confirm(

@@ -60,6 +60,10 @@ pub const INSERT_ALBUM: &str = "
 ) VALUES (?1, ?2)
 ";
 
+pub const GET_ALL_PATHS: &str = "
+    SELECT id, path FROM songs
+";
+
 pub const GET_PATH: &str = "
     SELECT path FROM songs
     WHERE id = ?

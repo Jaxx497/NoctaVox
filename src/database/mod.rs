@@ -206,6 +206,18 @@ impl Database {
         Ok(output)
     }
 
+    pub(crate) fn get_song_paths(&mut self) -> Result<HashMap<u64, String>> {
+        let paths = self
+            .conn
+            .prepare(GET_ALL_PATHS)?
+            .query_map([], |row| {
+                Ok((convert_from_bytes(row.get("id")?), row.get("path")?))
+            })?
+            .collect::<rusqlite::Result<HashMap<_, _>>>()?;
+
+        Ok(paths)
+    }
+
     pub(crate) fn get_hashes(&mut self) -> Result<HashSet<u64>> {
         let map = self
             .conn

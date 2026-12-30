@@ -57,7 +57,6 @@ pub struct ThemeConfig {
 #[derive(Clone)]
 pub struct ThemeIcons {
     pub decorator: Rc<str>,
-    pub selector: Rc<str>,
     pub playing: Rc<str>,
     pub paused: Rc<str>,
     pub queued: Rc<str>,
@@ -161,14 +160,6 @@ impl TryFrom<&ThemeImport> for ThemeConfig {
                         .and_then(|e| e.decorator.as_deref())
                         .unwrap_or(&fallback_icons.decorator),
                 ),
-
-                selector: {
-                    let x = config_icons
-                        .and_then(|e| e.selector.as_deref())
-                        .unwrap_or(&fallback_icons.selector);
-
-                    Rc::from(format!("{x} "))
-                },
 
                 playing: Rc::from(
                     config_icons
@@ -288,7 +279,6 @@ impl Default for ThemeConfig {
 
             icons: ThemeIcons {
                 decorator: Rc::from(UserIcons::DECORATOR),
-                selector: Rc::from(format!("{}  ", UserIcons::SELECTOR)),
                 playing: Rc::from(UserIcons::PLAYING),
                 paused: Rc::from(UserIcons::PAUSED),
                 queued: Rc::from(UserIcons::QUEUED),

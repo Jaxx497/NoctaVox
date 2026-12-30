@@ -16,11 +16,12 @@ use std::{
 };
 use ui_state::UiState;
 use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::{decompose_canonical, is_combining_mark};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 use xxhash_rust::xxh3::xxh3_64;
 
-pub mod addons;
 pub mod app_core;
+pub mod cli;
 pub mod config;
 pub mod database;
 pub mod key_handler;
@@ -29,11 +30,12 @@ pub mod media_controls;
 pub mod playback;
 pub mod player;
 pub mod theme;
+pub mod transfer;
 pub mod tui;
 pub mod ui_state;
 pub mod visualization;
 
-pub use addons::parse_args;
+pub use cli::parse_args;
 pub use config::UserConfig;
 pub use database::Database;
 pub use library::{Library, SimpleSong};
@@ -62,10 +64,7 @@ static CONFIG_DIR: LazyLock<PathBuf> = LazyLock::new(|| {
 });
 
 pub static THEME_DIR: LazyLock<PathBuf> = LazyLock::new(|| CONFIG_DIR.join("themes"));
-pub static ADDON_DIR: LazyLock<PathBuf> = LazyLock::new(|| CONFIG_DIR.join("addons"));
 pub static DB_PATH: LazyLock<PathBuf> = LazyLock::new(|| CONFIG_DIR.join("noctavox.db"));
-
-pub const ADDON_TRANSPOSE: &str = "nv-transpose";
 
 pub fn reset_noctavox() -> anyhow::Result<()> {
     print!("If you want to erase the database, type RESET: ");
@@ -184,6 +183,36 @@ fn truncate_at_last_space(s: &str, limit: usize) -> String {
             s[..char_boundary].to_string()
         }
     }
+}
+
+/// Lowercase, without accents or punctuation, and which char each byte came from.
+pub(crate) fn fold(s: &str) -> (String, Vec<u32>) {
+    let mut folded = String::with_capacity(s.len());
+    let mut origins = Vec::with_capacity(s.len());
+    let symbols_only = !s.chars().any(char::is_alphanumeric);
+
+    for (i, c) in s.chars().enumerate() {
+        decompose_canonical(c, |d| match d {
+            '\'' | '’' | '.' if !symbols_only => (),
+            _ if is_combining_mark(d) => (),
+            _ if d.is_alphanumeric() || (symbols_only && !d.is_whitespace()) => {
+                for lower in d.to_lowercase() {
+                    folded.push(lower);
+                    origins.resize(folded.len(), i as u32);
+                }
+            }
+            _ if folded.is_empty() || folded.ends_with(' ') => (),
+            _ => {
+                folded.push(' ');
+                origins.push(i as u32);
+            }
+        });
+    }
+
+    let len = folded.trim_end().len();
+    folded.truncate(len);
+    origins.truncate(len);
+    (folded, origins)
 }
 
 pub fn normalize_metadata_str(s: &str) -> String {

@@ -46,6 +46,7 @@ const HELP: &[HelpSection] = &[
             key("ctrl+h  ctrl+l", "change sorting"),
             key("c", "create playlist"),
             key("r  x", "rename / delete playlist"),
+            key("i  e", "import / export playlist"),
         ],
     },
     HelpSection {

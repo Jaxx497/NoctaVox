@@ -7,7 +7,7 @@ use crate::{
 use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
 use std::{
-    collections::{HashSet, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     sync::Arc,
     thread,
 };
@@ -146,6 +146,10 @@ impl DbWorker {
 
     pub fn get_song_path(&self, id: u64) -> Result<String> {
         self.execute_sync(move |db| db.get_song_path(id))
+    }
+
+    pub fn get_song_paths(&self) -> Result<HashMap<u64, String>> {
+        self.execute_sync(move |db| db.get_song_paths())
     }
 
     pub fn insert_song_to_history(&self, song_id: u64) {

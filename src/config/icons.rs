@@ -1,12 +1,13 @@
-use serde::Deserialize;
+use serde::{Deserialize, de::IgnoredAny};
+
+/// Left edge of the cursor and the sidebar rail. Fixed, not read from config or themes.
+pub const CURSOR: &str = "▌";
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct UserIcons {
     #[serde(default = "defaults::decorator")]
     pub decorator: String,
-    #[serde(default = "defaults::selector")]
-    pub selector: String,
     #[serde(default = "defaults::playing")]
     pub playing: String,
     #[serde(default = "defaults::paused")]
@@ -23,11 +24,13 @@ pub struct UserIcons {
     pub expanded: String,
     #[serde(default = "defaults::collapsed")]
     pub collapsed: String,
+    /// No longer used, accepted so older config files still load
+    #[serde(rename = "selector")]
+    _selector: IgnoredAny,
 }
 
 impl UserIcons {
     pub const DECORATOR: &'static str = "✧";
-    pub const SELECTOR: &'static str = "⮞";
     pub const PLAYING: &'static str = "♫";
     pub const PAUSED: &'static str = "󰏤";
     pub const QUEUED: &'static str = "";
@@ -41,7 +44,6 @@ impl UserIcons {
 impl Default for UserIcons {
     fn default() -> Self {
         Self {
-            selector: defaults::selector(),
             playing: defaults::playing(),
             paused: defaults::paused(),
             queued: defaults::queued(),
@@ -51,6 +53,7 @@ impl Default for UserIcons {
             expanded: defaults::expanded(),
             collapsed: defaults::collapsed(),
             decorator: defaults::decorator(),
+            _selector: IgnoredAny,
         }
     }
 }
@@ -63,10 +66,21 @@ mod defaults {
     pub fn queued() ->   String { UserIcons::QUEUED.into() }
     pub fn repeat() ->   String { UserIcons::REPEAT.into() }
     pub fn playing() ->  String { UserIcons::PLAYING.into() }
-    pub fn selector() -> String { UserIcons::SELECTOR.into() }
     pub fn upcoming() -> String { UserIcons::UPCOMING.into() }
     pub fn selected() -> String { UserIcons::SELECTED.into() }
     pub fn expanded() -> String { UserIcons::EXPANDED.into() }
     pub fn collapsed()-> String { UserIcons::COLLAPSED.into() }
     pub fn decorator()-> String { UserIcons::DECORATOR.into() }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::config::UserConfig;
+
+    #[test]
+    fn old_selector_is_ignored() {
+        let old = "[icons]\nselector = \"⮞\"\nplaying = \"x\"";
+        assert_eq!(toml::from_str::<UserConfig>(old).unwrap().icons.playing, "x");
+        assert!(toml::from_str::<UserConfig>("[icons]\nselectr = \"x\"").is_err());
+    }
 }
