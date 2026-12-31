@@ -92,6 +92,7 @@ fn default_config() -> String {
     let _ = writeln!(conf, "# {:<10}= \"{}\"", "sort", icons.sort);
     let _ = writeln!(conf, "# {:<10}= \"{}\"", "albums", icons.albums);
     let _ = writeln!(conf, "# {:<10}= \"{}\"", "playlists", icons.playlists);
+    let _ = writeln!(conf, "# {:<10}= \"{}\"", "missing", icons.missing);
 
     conf
 }

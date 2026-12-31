@@ -1,7 +1,10 @@
 use crate::{
     DurationStyle, SimpleSong,
     library::{Album, SongInfo},
-    theme::{DisplayTheme, ThemeIcons, fade_color, fade_out, fade_out_spans, push_char},
+    theme::{
+        DisplayTheme, ThemeIcons, fade_color, fade_out, fade_out_spans, interpolate_color,
+        push_char,
+    },
     tui::widgets::tracklist::{
         TRAD_ROW_HEIGHT, TRAD_ROW_MARGIN, column_widths, search_columns, status_width,
         trad_right_width,
@@ -53,6 +56,20 @@ impl RowPalette {
         }
     }
 
+    pub fn missing(grey: Color, hit: Color) -> Self {
+        RowPalette {
+            primary: grey,
+            secondary: grey,
+            artist: grey,
+            accent: grey,
+            muted: grey,
+            hit,
+            search_title: grey,
+            search_meta: grey,
+            title_mod: Modifier::empty(),
+        }
+    }
+
     /// The row's own colors at full strength, with a bold title.
     pub fn cursor(t: &DisplayTheme, primary: Color) -> Self {
         RowPalette {
@@ -78,6 +95,8 @@ pub struct RowCtx<'a> {
     pub icons: &'a ThemeIcons,
     pub palette_base: RowPalette,
     pub palette_selected: RowPalette,
+    pub palette_missing: RowPalette,
+    pub missing_icon: Color,
     pub width: u16,
     pub columns: Vec<u16>,
 }
@@ -87,6 +106,10 @@ impl<'a> RowCtx<'a> {
         let mode = state.get_mode().clone();
         let focus = matches!(state.get_pane(), Pane::TrackList | Pane::Search);
         let theme = state.theme.get_display_theme(focus);
+        let red = match theme.bg_error {
+            Color::Reset => Color::Red,
+            red => red,
+        };
 
         RowCtx {
             state,
@@ -97,6 +120,11 @@ impl<'a> RowCtx<'a> {
             icons: state.theme.icons(),
             palette_base: RowPalette::base(theme),
             palette_selected: RowPalette::marked(theme),
+            palette_missing: RowPalette::missing(theme.text_muted, theme.accent),
+            missing_icon: match focus {
+                true => red,
+                false => interpolate_color(theme.bg, red, 0.5),
+            },
             width,
             columns: column_widths(state, width),
         }
@@ -112,6 +140,10 @@ impl<'a> RowCtx<'a> {
     ) -> Vec<Span<'static>> {
         let name = Span::raw(name.to_string()).fg(color).add_modifier(modifier);
         fade_out(name, room, self.bg(), self.theme.dark)
+    }
+
+    fn is_missing(&self, song: &SimpleSong) -> bool {
+        self.state.library().unreachable.contains(&song.id)
     }
 
     fn bg(&self) -> Color {
@@ -162,7 +194,8 @@ impl CellFactory {
         let duration = s.get_duration_str(style);
         let mut line = Line::default();
         if let Some(icon) = CellFactory::status_icon(ctx, s) {
-            line.push_span(icon.fg(p.accent));
+            let color = icon.style.fg.unwrap_or(p.accent);
+            line.push_span(icon.fg(color));
             let playing = ctx
                 .state
                 .get_now_playing()
@@ -190,6 +223,8 @@ impl CellFactory {
 
         if is_playing {
             Some(ctx.icons.playing.to_string().into())
+        } else if ctx.is_missing(song) {
+            Some(ctx.icons.missing.to_string().fg(ctx.missing_icon))
         } else if is_queued && !matches!(ctx.mode, Mode::Queue) {
             Some(ctx.icons.queued.to_string().into())
         } else {
@@ -236,14 +271,21 @@ fn superscript(n: u32, width: usize) -> String {
 
 pub(crate) fn build_row(ctx: &RowCtx, song: &Arc<SimpleSong>, idx: usize) -> Row<'static> {
     let ms = ctx.state.get_multi_select_indices().contains(&idx);
+    let missing = !ms && ctx.is_missing(song);
     let p = if ms {
         &ctx.palette_selected
+    } else if missing {
+        &ctx.palette_missing
     } else {
         &ctx.palette_base
     };
     let selected = ctx.state.nav.table_pos.selected() == Some(idx);
     let cursor = selected && matches!(ctx.state.get_pane(), Pane::TrackList);
     let p = match cursor {
+        true if missing => &RowPalette {
+            title_mod: Modifier::BOLD,
+            ..RowPalette::missing(ctx.theme.text_muted_lit, ctx.theme.accent)
+        },
         true => &RowPalette::cursor(ctx.theme, p.primary),
         false => p,
     };
@@ -318,6 +360,10 @@ fn trad_result(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static
     let room = ctx.width.saturating_sub(trad_right_width(ctx.width) + 2) as usize;
 
     let (artist, album) = (s.get_artist(), s.get_album());
+    let album_color = match ctx.is_missing(s) {
+        true => p.artist,
+        false => ctx.theme.text_muted_lit,
+    };
     let mut details = Vec::new();
     if album.is_empty() {
         details.extend(hits.spans(artist, |m| &m.artist, p.artist, room));
@@ -326,7 +372,7 @@ fn trad_result(ctx: &RowCtx, s: &Arc<SimpleSong>, p: &RowPalette) -> Row<'static
         let album_room = room.saturating_sub(artist.width().min(artist_room) + 3);
         details.extend(hits.spans(artist, |m| &m.artist, p.artist, artist_room));
         details.push(" · ".fg(ctx.theme.text_muted));
-        details.extend(hits.spans(album, |m| &m.album, ctx.theme.text_muted_lit, album_room));
+        details.extend(hits.spans(album, |m| &m.album, album_color, album_room));
     }
 
     let title = Line::from(hits.spans(s.get_title(), |m| &m.title, p.primary, room))
@@ -348,7 +394,10 @@ fn minimal_result(
 ) -> Row<'static> {
     let hits = Hits::new(ctx, s, p);
     let [title_room, artist_room] = search_columns(ctx.width).map(usize::from);
-    let grey = ctx.theme.text_muted_lit;
+    let grey = match ctx.is_missing(s) {
+        true => p.artist,
+        false => ctx.theme.text_muted_lit,
+    };
     let artist = if cursor { p.artist } else { grey };
 
     let mut title = vec![

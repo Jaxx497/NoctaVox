@@ -168,6 +168,7 @@ collapsed = "▸"         # Sidebar header, collapsed
 sort = "󰒿"              # Album sort marker
 albums = "󰀥"            # Stands in for "Library › Albums" when space is tight
 playlists = "󰲸"         # Stands in for "Library › Playlists" when space is tight
+missing = "󰀦"           # Marks songs whose folder can't be reached
 ```
 
 Icons resolve in three tiers: a theme's `[icons]` section wins, then your
@@ -186,6 +187,7 @@ through to the next tier.
 > sort = "↓"
 > albums = "Albums"
 > playlists = "Playlists"
+> missing = "!"
 > ```
 
 > [!WARNING]

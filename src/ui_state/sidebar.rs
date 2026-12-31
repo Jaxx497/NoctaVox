@@ -28,6 +28,14 @@ impl Sidebar {
             min_width: 0,
         }
     }
+
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
 }
 
 impl Default for Sidebar {
@@ -61,14 +69,13 @@ impl UiState {
 
     pub(super) fn rebuild_rows(&mut self) {
         let keep = self.selected_row().map(|r| r.key());
+        let pos = self.nav.sidebar.pos.selected().unwrap_or(0);
 
         self.nav.sidebar.rows = self.project();
 
         if !keep.is_some_and(|k| self.select_by_key(&k)) {
-            self.nav
-                .sidebar
-                .pos
-                .select((!self.nav.sidebar.rows.is_empty()).then_some(0));
+            let last = self.nav.sidebar.len().saturating_sub(1);
+            self.nav.sidebar.pos.select(Some(pos.min(last)));
         }
     }
 

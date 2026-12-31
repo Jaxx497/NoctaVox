@@ -250,6 +250,7 @@ field you omit falls back to your global config, then to the built-in default.
 | sort | string | 󰒿 | Album sort marker |
 | albums | string | 󰀥 | Stands in for "Library › Albums" when space is tight |
 | playlists | string | 󰲸 | Stands in for "Library › Playlists" when space is tight |
+| missing | string | 󰀦 | Marks songs whose folder can't be reached, in the `surface_error` color |
 
 --------------------------------------------------
 

@@ -30,6 +30,8 @@ pub struct UserIcons {
     pub albums: String,
     #[serde(default = "defaults::playlists")]
     pub playlists: String,
+    #[serde(default = "defaults::missing")]
+    pub missing: String,
     /// No longer used, accepted so older config files still load
     #[serde(rename = "selector")]
     _selector: IgnoredAny,
@@ -48,6 +50,7 @@ impl UserIcons {
     pub const SORT: &'static str = "󰒿";
     pub const ALBUMS: &'static str = "󰀥";
     pub const PLAYLISTS: &'static str = "󰲸";
+    pub const MISSING: &'static str = "󰀦";
 }
 
 impl Default for UserIcons {
@@ -64,6 +67,7 @@ impl Default for UserIcons {
             sort: defaults::sort(),
             albums: defaults::albums(),
             playlists: defaults::playlists(),
+            missing: defaults::missing(),
             decorator: defaults::decorator(),
             _selector: IgnoredAny,
         }
@@ -85,6 +89,7 @@ mod defaults {
     pub fn sort() ->     String { UserIcons::SORT.into() }
     pub fn albums() ->   String { UserIcons::ALBUMS.into() }
     pub fn playlists()-> String { UserIcons::PLAYLISTS.into() }
+    pub fn missing() ->  String { UserIcons::MISSING.into() }
     pub fn decorator()-> String { UserIcons::DECORATOR.into() }
 }
 

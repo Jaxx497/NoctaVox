@@ -49,7 +49,6 @@ impl Sweep {
 pub struct Bar {
     pub sweep: Sweep,
     pub glow: f32,
-    pub gradient: f32,
 }
 
 impl Bar {
@@ -61,7 +60,6 @@ impl Bar {
             pad: 10.0,
         },
         glow: 0.88,
-        gradient: 0.23,
     };
 
     pub fn paint(&self, buf: &mut Buffer, area: Rect, from: Color, to: Color, time: Option<f32>) {

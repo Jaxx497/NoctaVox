@@ -67,6 +67,7 @@ pub struct ThemeIcons {
     pub sort: Rc<str>,
     pub albums: Rc<str>,
     pub playlists: Rc<str>,
+    pub missing: Rc<str>,
 }
 
 impl ThemeConfig {
@@ -228,6 +229,12 @@ impl TryFrom<&ThemeImport> for ThemeConfig {
                         .and_then(|e| e.playlists.as_deref())
                         .unwrap_or(&fallback_icons.playlists),
                 ),
+
+                missing: Rc::from(
+                    config_icons
+                        .and_then(|e| e.missing.as_deref())
+                        .unwrap_or(&fallback_icons.missing),
+                ),
             },
 
             is_dark: config.meta.dark.unwrap_or(true),
@@ -311,6 +318,7 @@ impl Default for ThemeConfig {
                 sort: Rc::from(icons.sort.as_str()),
                 albums: Rc::from(icons.albums.as_str()),
                 playlists: Rc::from(icons.playlists.as_str()),
+                missing: Rc::from(icons.missing.as_str()),
             },
         }
     }

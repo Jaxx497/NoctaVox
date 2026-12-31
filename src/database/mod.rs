@@ -38,7 +38,7 @@ impl Database {
     pub fn open() -> Result<Self> {
         match Self::_open() {
             Ok(db) => Ok(db),
-            Err(_) => {
+            Err(e) if is_corrupt(&e) => {
                 let backup = DB_PATH.with_file_name(format!(
                     "noctavox.db.corrupt-{}",
                     SystemTime::now()
@@ -55,6 +55,7 @@ impl Database {
                 );
                 Self::_open()
             }
+            Err(e) => Err(e),
         }
     }
 
@@ -550,4 +551,13 @@ fn convert_from_bytes(raw_bytes: Vec<u8>) -> u64 {
             0
         }
     }
+}
+
+fn is_corrupt(e: &anyhow::Error) -> bool {
+    use rusqlite::ErrorCode::{DatabaseCorrupt, NotADatabase};
+    matches!(
+        e.downcast_ref::<rusqlite::Error>()
+            .and_then(|e| e.sqlite_error_code()),
+        Some(DatabaseCorrupt | NotADatabase)
+    )
 }

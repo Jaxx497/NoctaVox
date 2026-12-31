@@ -144,7 +144,6 @@ impl NoctaVox {
                     song.update_play_count()?;
                 }
 
-                // Update if not on repeat and not gapless
                 if !(is_repeat && gapless) {
                     self.ui.viz.clear_waveform();
                     if !gapless {

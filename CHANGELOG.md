@@ -23,9 +23,12 @@ decoding (less pops, more reliable seeking) and much more!
 
 ### Changed:
 - *(database)* bumped rusqlite to 0.44.0, higher sqlite version
+- *(database)* proper corrupted db detection
 - *(errors)* clearer error messages
 - *(history)* fixed edge case where songs would be ignored/poorly ordered
 - *(library)* faster scanning
+- *(library)* an unmounted drive no longer deletes songs from db
+- *(library)* new error messages on unreachable songs
 - *(media controls)* fixed bug with backwards seek command
 - *(playlists)* exports go to the current folder by default (was the noctavox
   config folder) and ask before replacing a file
@@ -34,6 +37,7 @@ decoding (less pops, more reliable seeking) and much more!
 - *(search)* new search algorithm, faster, and more stable on large libraries
 - *(search)* search results are better ordered
 - *(sidebar)* better allocation management on sidebar display
+- *(sidebar)* sidebar placement hardened on lib refresh
 - *(spectrum)* standardized behavior across framerates
 - *(spectrum)* improved rendering on Windows devices
 - *(spectrum)* bars don't clear on gapless transition
@@ -52,6 +56,7 @@ decoding (less pops, more reliable seeking) and much more!
 styling is cleaner. This affects the traditional view, minimal mode, fullscreen
 mode, and the popups. A number of new themes have been added to the
 `theme_examples` folder.
+
 - *(themes)* **borders are now toggleable elements** (with `b`)
 - *(breadcrumbs)* bc follow the same color pattern across modes
 - *(breadcrumbs)* condense on small window sizes

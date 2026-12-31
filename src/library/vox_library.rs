@@ -31,6 +31,7 @@ pub struct Library {
     pub roots: HashSet<PathBuf>,
     pub songs: SongMap,
     pub albums: IndexMap<i64, Album>,
+    pub unreachable: HashSet<u64>,
 }
 
 impl Library {
@@ -41,6 +42,7 @@ impl Library {
             roots: HashSet::new(),
             songs: SongMap::default(),
             albums: IndexMap::new(),
+            unreachable: HashSet::new(),
         })
     }
 
@@ -51,7 +53,7 @@ impl Library {
             lib.roots.extend(
                 db_roots
                     .into_iter()
-                    .filter_map(|r| PathBuf::from(r).canonicalize().ok()),
+                    .map(|r| PathBuf::from(&r).canonicalize().unwrap_or(r.into())),
             );
         };
 
@@ -137,6 +139,17 @@ impl Library {
 
     fn collect_songs(&mut self) -> Result<()> {
         self.songs = self.db.get_all_songs()?;
+        let gone = self
+            .roots
+            .iter()
+            .filter(|r| !r.exists())
+            .collect::<Vec<_>>();
+
+        self.unreachable = (self.db.get_song_paths()?.into_iter())
+            .filter(|(_, path)| gone.iter().any(|r| Path::new(path).starts_with(r)))
+            .map(|(id, _)| id)
+            .collect();
+
         Ok(())
     }
 
@@ -231,10 +244,6 @@ impl Library {
 
     /// Build the library based on the current state of the database.
     pub fn build_library(&mut self) -> Result<()> {
-        if self.roots.is_empty() {
-            return Ok(());
-        }
-
         match !self.any_root_modified()? {
             true => {
                 self.collect_songs()?;
@@ -265,18 +274,21 @@ impl Library {
 
 impl Library {
     pub fn rebuild_library(&mut self, progress: &RefreshProgress) -> Result<()> {
-        if self.roots.is_empty() {
-            return Ok(());
-        }
-
         progress.set(RefreshStage::Scanning, 0);
 
-        let mut existing_hashes = self.db.get_hashes()?;
+        // let mut existing_hashes = self.db.get_hashes()?;
+        let mut existing = self.db.get_song_paths()?;
+        let mut missing_roots = Vec::new();
+
         let mut all_files = Vec::new();
 
         // First pass: collect all files from all roots
         for root in &self.roots {
-            all_files.extend(Self::collect_valid_files(root).collect::<Vec<_>>());
+            let files = Self::collect_valid_files(root).collect::<Vec<_>>();
+            if files.is_empty() {
+                missing_roots.push(root.clone())
+            }
+            all_files.extend(files);
         }
 
         progress.set(RefreshStage::Scanning, SCANNING_PRE);
@@ -302,12 +314,17 @@ impl Library {
 
         let new_files: Vec<PathBuf> = signatures
             .into_iter()
-            .filter(|(_, hash)| !existing_hashes.remove(hash))
+            .filter(|(_, hash)| existing.remove(hash).is_none())
             .map(|(path, _)| path)
             .collect();
 
         // Phase 2: Processing song metadata
-        let removed_ids = existing_hashes.into_iter().collect::<Vec<u64>>();
+        let removed_ids = existing
+            .into_iter()
+            .filter(|(_, path)| !missing_roots.iter().any(|r| Path::new(path).starts_with(r)))
+            .map(|(id, _)| id)
+            .collect::<Vec<_>>();
+        // let removed_ids = existing_hashes.into_iter().collect::<Vec<u64>>();
 
         // 2.1 Inserting songs
         match new_files.is_empty() {

@@ -14,4 +14,5 @@ pub struct IconScheme {
     pub sort: Option<String>,
     pub albums: Option<String>,
     pub playlists: Option<String>,
+    pub missing: Option<String>,
 }
