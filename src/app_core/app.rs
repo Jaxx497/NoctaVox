@@ -6,7 +6,7 @@ use crate::{
     playback::ValidatedSong,
     player::PlayerHandle,
     tui,
-    ui_state::{Mode, PopupType, SettingsMode, UiState},
+    ui::{Mode, PopupType, SettingsMode, UiState},
     user_config,
 };
 use anyhow::Result;
@@ -45,6 +45,7 @@ impl NoctaVox {
             media_controls,
             tick_sync: 0,
             restored_song_id: None,
+            rescan: false,
         };
 
         if let Some(e) = config_err {

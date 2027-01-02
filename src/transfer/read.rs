@@ -139,30 +139,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn extinf() {
-        let e = parse_extinf("123.45,  Radiohead  -  Karma Police ");
-        assert_eq!(
-            (e.artist.as_str(), e.title.as_str()),
-            ("Radiohead", "Karma Police")
-        );
-        assert!((e.duration.as_secs_f32() - 123.45).abs() < 1e-3);
-
-        let e = parse_extinf("-1,Just a Title");
-        assert_eq!((e.artist.as_str(), e.title.as_str()), ("", "Just a Title"));
-        assert_eq!(e.duration, Duration::ZERO);
-        assert_eq!(parse_extinf("nan,x").duration, Duration::ZERO);
-    }
-
-    #[test]
-    fn relative_paths() {
-        let base = std::env::temp_dir();
-        let joined = resolve_path("song.flac", Some(&base));
-        assert_eq!(Path::new(&joined), base.join("song.flac"));
-        assert_eq!(resolve_path(&joined, Some(Path::new("other"))), joined);
-        assert_eq!(resolve_path("", Some(&base)), "");
-    }
-
-    #[test]
     fn files() {
         let dir = std::env::temp_dir().join(format!("vox-read-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();

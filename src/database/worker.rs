@@ -2,7 +2,7 @@ use crate::{
     SongMap,
     database::{DB_BOUND, Database, playlists::PlaylistMap},
     library::SimpleSong,
-    ui_state::LibraryStats,
+    ui::LibraryStats,
 };
 use anyhow::{Result, anyhow};
 use std::{

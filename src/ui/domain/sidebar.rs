@@ -13,6 +13,13 @@ impl Root {
             Root::Playlist => "Playlists",
         }
     }
+
+    pub fn songs_label(&self) -> &'static str {
+        match self {
+            Root::Library => "All songs",
+            Root::Playlist => "All playlists",
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]

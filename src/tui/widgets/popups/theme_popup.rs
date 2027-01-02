@@ -1,6 +1,6 @@
 use ratatui::{buffer::Buffer, layout::Rect, widgets::StatefulWidget};
 
-use crate::{tui::widgets::popup::popup_list, ui_state::UiState};
+use crate::{tui::widgets::popup::popup_list, ui::UiState};
 
 pub struct ThemeManager;
 impl StatefulWidget for ThemeManager {

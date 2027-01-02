@@ -20,6 +20,7 @@ pub const GET_ALL_SONGS: &str = "
         s.artist_id,
         s.album_id,
         s.format,
+        s.sample_rate,
         a.title as album
     from songs s
     INNER JOIN albums a ON a.id = s.album_id

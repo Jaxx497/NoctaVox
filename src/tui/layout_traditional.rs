@@ -1,5 +1,5 @@
 use crate::{
-    ui_state::{Mode, UiState},
+    ui::{Mode, UiState},
     visualization::ProgressDisplay,
 };
 use ratatui::layout::{Constraint, Layout, Rect};

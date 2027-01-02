@@ -5,7 +5,7 @@ use crate::{
     key_handler::{Incrementor, InputContext, KeyBuffer},
     library::{SimpleSong, SongInfo},
     theme::ThemeConfig,
-    ui_state::{
+    ui::{
         Flash, LayoutStyle, Mode, Pane, PlaylistAction, SettingsMode, ThemeManager, UiState,
         popup::{PopupState, PopupType},
         stats::VoxStats,
@@ -44,6 +44,7 @@ impl UiState {
             layout: LayoutStyle::Traditional,
             picked_layout: LayoutStyle::Traditional,
             small_window: false,
+            compact: false,
             theme: ThemeManager::new(),
 
             key_buffer: KeyBuffer::new(),
@@ -159,6 +160,16 @@ impl UiState {
             LayoutStyle::Traditional => LayoutStyle::Minimal,
             LayoutStyle::Minimal => LayoutStyle::Traditional,
         };
+    }
+
+    pub fn toggle_compact(&mut self) {
+        if self.layout == LayoutStyle::Traditional {
+            self.compact = !self.compact;
+        }
+    }
+
+    pub fn single_line_rows(&self) -> bool {
+        self.compact || self.layout == LayoutStyle::Minimal
     }
 
     /// Small windows always show minimal, without changing the layout that was picked.

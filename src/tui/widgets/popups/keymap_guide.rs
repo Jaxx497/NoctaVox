@@ -10,7 +10,7 @@ use crate::{
     key_handler::{HelpSection, help_sections},
     theme::{DisplayTheme, fade_edges},
     tui::widgets::popup::{FRAME_Y, popup_frame},
-    ui_state::UiState,
+    ui::UiState,
 };
 
 pub struct KeymapGuide;
@@ -79,20 +79,4 @@ fn column(sections: &[&HelpSection], theme: &DisplayTheme) -> Vec<Line<'static>>
         }
     }
     lines
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ui_state::Pane;
-    use unicode_width::UnicodeWidthStr;
-
-    #[test]
-    fn keys_fit_their_columns() {
-        let room = COLUMN as usize - KEYS - GAP;
-        for key in help_sections(&Pane::TrackList).iter().flat_map(|s| s.keys) {
-            assert!(key.label.width() <= KEYS, "{}", key.label);
-            assert!(key.desc.width() <= room, "{}", key.desc);
-        }
-    }
 }

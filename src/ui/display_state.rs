@@ -2,7 +2,7 @@ use super::{AlbumSort, Mode, Pane, TableSort, UiState};
 use crate::{
     key_handler::{Director, Incrementor},
     library::{Album, Playlist, SimpleSong, SongInfo},
-    ui_state::{NodeKey, PlaylistAction, PopupType, Root, Sidebar, domain::RowKind},
+    ui::{NodeKey, PlaylistAction, PopupType, Root, Sidebar, domain::RowKind},
 };
 use anyhow::{Context, Result, anyhow, bail};
 use indexmap::IndexSet;

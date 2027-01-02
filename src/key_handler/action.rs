@@ -1,7 +1,7 @@
 use crate::{
     config::timing,
     key_handler::*,
-    ui_state::{Mode, Pane, PlaylistAction, PopupType, Root, RowKind, SettingsMode, UiState},
+    ui::{Mode, Pane, PlaylistAction, PopupType, Root, RowKind, SettingsMode, UiState},
 };
 use anyhow::Result;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent};
@@ -89,6 +89,7 @@ fn global_commands(key: &KeyEvent, state: &UiState, mut buf_count: usize) -> Opt
             (_, Char('-')) => Some(Action::VolumeShift(-VOLUME_STEP)),
 
             (X, Char('m')) => Some(Action::SwapLayout),
+            (_, Char('M')) => Some(Action::ToggleCompact),
             (X, Char('b')) => Some(Action::ToggleBorders),
 
             // SCROLLING

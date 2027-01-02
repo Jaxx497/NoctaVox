@@ -4,7 +4,7 @@ use crate::{
         empty_message,
         popup::{popup_confirm, popup_frame, popup_input, popup_list},
     },
-    ui_state::{SettingsMode, UiState},
+    ui::{SettingsMode, UiState},
 };
 use ratatui::{buffer::Buffer, layout::Rect, widgets::StatefulWidget};
 

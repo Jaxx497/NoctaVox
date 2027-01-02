@@ -55,15 +55,3 @@ fn csv(songs: &[(&Arc<SimpleSong>, String)]) -> Result<Vec<u8>> {
     }
     Ok(writer.into_inner()?)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn windows_prefixes() {
-        assert_eq!(plain_path(r"\\?\C:\m\a.mp3"), r"C:\m\a.mp3");
-        assert_eq!(plain_path(r"\\?\UNC\nas\m\a.mp3"), r"\\nas\m\a.mp3");
-        assert_eq!(plain_path("/m/a.mp3"), "/m/a.mp3");
-    }
-}

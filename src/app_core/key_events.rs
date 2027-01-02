@@ -2,7 +2,7 @@ use crate::{
     app_core::NoctaVox,
     config::timing,
     key_handler::Action,
-    ui_state::{Flash, Mode},
+    ui::{Flash, Mode},
 };
 use anyhow::Result;
 use crossbeam_channel::{Receiver, TrySendError};
@@ -90,6 +90,7 @@ impl NoctaVox {
             Action::RevertFullscreen        => self.ui.revert_fullscreen(),
 
             Action::SwapLayout      => self.ui.swap_layout(),
+            Action::ToggleCompact   => self.ui.toggle_compact(),
 
             Action::ThemeRefresh    => self.ui.refresh_current_theme(),
             Action::ThemeManager    => self.ui.open_theme_manager(),

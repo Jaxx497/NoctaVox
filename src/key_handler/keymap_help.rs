@@ -1,4 +1,4 @@
-use crate::ui_state::Pane;
+use crate::ui::Pane;
 
 pub struct HelpKey {
     pub label: &'static str,
@@ -92,6 +92,7 @@ const HELP: &[HelpSection] = &[
             key("ctrl+t", "playlists"),
             key("f", "fullscreen"),
             key("m", "minimal mode"),
+            key("M", "compact song list"),
             key("\\", "statistics"),
             key("`", "music folders"),
         ],

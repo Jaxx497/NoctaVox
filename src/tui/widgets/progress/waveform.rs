@@ -1,4 +1,4 @@
-use crate::ui_state::UiState;
+use crate::ui::UiState;
 use ratatui::{
     style::{Color, Stylize},
     widgets::{

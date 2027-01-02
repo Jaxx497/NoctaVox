@@ -1,6 +1,6 @@
 use crate::{
-    tui::widgets::BreadCrumbs,
-    ui_state::{Mode, Pane, UiState},
+    tui::widgets::{BreadCrumbs, section_lines},
+    ui::{Mode, Pane, UiState},
     visualization::ProgressDisplay,
 };
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -57,7 +57,7 @@ impl LayoutMinimal {
             (Pane::SideBar, _) | (Pane::Popup, Pane::SideBar) => state.sidebar_line_count(),
             _ => match state.get_legal_songs().len() {
                 0 => h as usize,
-                n => n + searching as usize, // the open row's album
+                n => n + section_lines(state) + searching as usize, // the open row's album
             },
         };
 

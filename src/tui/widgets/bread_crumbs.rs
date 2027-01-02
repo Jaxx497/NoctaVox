@@ -1,7 +1,7 @@
 use crate::{
-    DurationStyle, get_readable_duration,
+    DurationStyle, count_of, get_readable_duration,
     theme::fade_out,
-    ui_state::{Mode, Pane, Root, RowKind, UiState},
+    ui::{Mode, Pane, Root, RowKind, UiState},
 };
 use ratatui::{
     buffer::Buffer,
@@ -159,7 +159,11 @@ fn header(state: &UiState) -> Header {
             trail: trail(root.label()),
             right: match root {
                 Root::Library => {
-                    format!("{} {}", state.theme.icons().sort, state.nav.get_album_sort())
+                    format!(
+                        "{} {}",
+                        state.theme.icons().sort,
+                        state.nav.get_album_sort()
+                    )
                 }
                 Root::Playlist => String::new(),
             },
@@ -176,10 +180,9 @@ fn header(state: &UiState) -> Header {
     }
 
     let decorator = &state.theme.icons().decorator;
-    let count = |n: usize, name: &str| format!("{n} {name}{}", if n == 1 { "" } else { "s" });
     let tracks = format!(
         "{} {decorator} {}",
-        count(state.get_legal_songs().len(), "track"),
+        count_of(state.get_legal_songs().len(), "track"),
         get_readable_duration(state.get_legal_songs_dur(), DurationStyle::Clean)
     );
 
@@ -195,17 +198,19 @@ fn header(state: &UiState) -> Header {
     let title = if let Some(album) = state.get_selected_album() {
         trail.push(album.artist.to_string());
         let year = album
-            .year
+            .known_year()
             .map_or(String::new(), |y| format!("{y} {decorator} "));
-        Some((album.title.to_string(), format!("{year}{tracks}")))
+        Some((album.display_title().to_string(), format!("{year}{tracks}")))
     } else if let Some(playlist) = state.get_selected_playlist() {
         Some((playlist.name.clone(), tracks))
     } else if let Some(RowKind::Artist { name, children }) = state.selected_row().map(|r| &r.kind) {
         trail.push(name.to_string());
-        let details = format!("{} {decorator} {tracks}", count(children.len(), "album"));
+        let details = format!("{} {decorator} {tracks}", count_of(children.len(), "album"));
         Some(("All tracks".to_string(), details))
-    } else {
+    } else if state.get_legal_songs().is_empty() {
         None
+    } else {
+        Some((root.songs_label().to_string(), tracks))
     };
     Header {
         trail,

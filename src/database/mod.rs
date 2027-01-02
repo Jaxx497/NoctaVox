@@ -2,7 +2,7 @@ use crate::{
     DB_PATH, SongMap,
     database::schema::CREATE_SCHEMA,
     library::{LongSong, SimpleSong, SongInfo},
-    ui_state::LibraryStats,
+    ui::LibraryStats,
     user_config,
 };
 use anyhow::Result;
@@ -172,6 +172,7 @@ impl Database {
                     disc_no: row.get("disc_no")?,
                     duration,
                     filetype: row.get("format")?,
+                    sample_rate: row.get("sample_rate")?,
                     search_text: Default::default(),
                 };
 

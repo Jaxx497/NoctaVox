@@ -4,7 +4,7 @@ use crate::{
     library::{RefreshStage, SimpleSong, SongInfo},
     theme::{DisplayTheme, fade_out, shimmer_line},
     truncate_at_last_space,
-    ui_state::{Flash, LayoutStyle, UiState},
+    ui::{Flash, LayoutStyle, UiState},
     visualization::ProgressDisplay,
 };
 use ratatui::{

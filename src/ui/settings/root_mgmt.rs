@@ -1,12 +1,16 @@
 use crate::{
     Library,
     app_core::NoctaVox,
-    ui_state::{PopupType, SettingsMode, UiState},
+    ui::{PopupType, SettingsMode, UiState},
 };
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use std::rc::Rc;
 
 impl UiState {
+    pub fn library_mut(&mut self) -> Result<&mut Library> {
+        Rc::get_mut(&mut self.library).context("The library is busy, try again.")
+    }
+
     pub fn get_settings_mode(&self) -> Option<&SettingsMode> {
         match &self.popup.current {
             PopupType::Settings(mode) => Some(mode),
@@ -26,11 +30,7 @@ impl UiState {
     }
 
     pub fn add_root(&mut self, path: &str) -> Result<()> {
-        let mut lib = Library::init()?;
-        lib.add_root(path)?;
-        self.library = Rc::new(lib);
-
-        Ok(())
+        self.library_mut()?.add_root(path)
     }
 
     pub fn remove_root(&mut self) -> Result<()> {
@@ -39,13 +39,7 @@ impl UiState {
             if selected >= roots.len() {
                 bail!("No folder selected");
             }
-
-            let mut lib = Library::init()?;
-
-            let bad_root = &roots[selected];
-            lib.delete_root(bad_root)?;
-
-            self.library = Rc::new(lib);
+            self.library_mut()?.delete_root(&roots[selected])?;
         }
 
         Ok(())

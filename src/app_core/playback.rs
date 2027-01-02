@@ -2,7 +2,7 @@ use crate::{
     app_core::NoctaVox,
     key_handler::{Director, Incrementor, SelectionType},
     library::{SimpleSong, SongDatabase},
-    ui_state::{Flash, Mode},
+    ui::{Flash, Mode},
 };
 use anyhow::Result;
 use rand::seq::SliceRandom;

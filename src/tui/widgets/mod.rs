@@ -14,13 +14,16 @@ pub use popups::{ErrorMsg, KeymapGuide, PlaylistPopup, RootManager, ThemeManager
 pub use progress::Progress;
 pub use search::SearchBar;
 pub use sidebar::SideBarHandler;
-pub use tracklist::SongTable;
+pub use tracklist::{SongTable, section_lines};
 
-use crate::theme::DisplayTheme;
+use crate::{
+    theme::DisplayTheme,
+    ui::{LayoutStyle, UiState},
+};
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Rect},
-    style::Stylize,
+    style::{Color, Stylize},
     text::{Line, Text},
     widgets::Widget,
 };
@@ -34,4 +37,11 @@ fn empty_message(area: Rect, buf: &mut Buffer, theme: &DisplayTheme, message: &s
     ])
     .centered()
     .render(area, buf);
+}
+
+fn surface(state: &UiState, theme: &DisplayTheme) -> Color {
+    match state.layout {
+        LayoutStyle::Traditional => theme.bg,
+        LayoutStyle::Minimal => theme.bg_global,
+    }
 }

@@ -1,7 +1,7 @@
 use crate::{
     key_handler::{Director, Incrementor, SelectionType},
     library::SimpleSong,
-    ui_state::{Mode, RowKind, UiState},
+    ui::{Mode, RowKind, UiState},
 };
 use anyhow::{Result, anyhow};
 use indexmap::IndexSet;

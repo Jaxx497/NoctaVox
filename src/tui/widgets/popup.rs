@@ -14,7 +14,7 @@ use crate::{
         ErrorMsg,
         widgets::{KeymapGuide, PlaylistPopup, RootManager, ThemeManager, UserStats},
     },
-    ui_state::{PopupType, UiState},
+    ui::{PopupType, UiState},
 };
 
 pub struct PopupManager;

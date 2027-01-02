@@ -1,6 +1,6 @@
 use crate::{
     SimpleSong,
-    ui_state::{AlbumSort, NodeKey, Pane, RowKind, SidebarRow, UiState, domain::Root},
+    ui::{AlbumSort, NodeKey, Pane, RowKind, SidebarRow, UiState, domain::Root},
 };
 use indexmap::IndexMap;
 use ratatui::widgets::ListState;

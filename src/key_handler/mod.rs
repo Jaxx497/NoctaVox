@@ -12,10 +12,10 @@ pub use keymap_help::{HelpSection, help_sections};
 use ratatui::crossterm::event::KeyEvent;
 use ratatui::crossterm::event::KeyModifiers;
 
-use crate::ui_state::Mode;
-use crate::ui_state::Pane;
-use crate::ui_state::PopupType;
-use crate::ui_state::Root;
+use crate::ui::Mode;
+use crate::ui::Pane;
+use crate::ui::PopupType;
+use crate::ui::Root;
 use crate::user_config;
 use crate::visualization::ProgressDisplay;
 
@@ -101,6 +101,7 @@ pub enum Action {
     ShuffleElements,
 
     SwapLayout,
+    ToggleCompact,
 
     // Display
     CycleTheme(Incrementor),

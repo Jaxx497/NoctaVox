@@ -3,7 +3,7 @@ mod layout_traditional;
 mod renderer;
 mod widgets;
 
-use crate::ui_state::UiState;
+use crate::ui::UiState;
 use ratatui::{
     style::Stylize,
     widgets::{Block, Widget},

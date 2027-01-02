@@ -1,4 +1,4 @@
-use crate::{SimpleSong, ui_state::UiState};
+use crate::{SimpleSong, ui::UiState};
 use std::sync::Arc;
 
 #[derive(Default)]

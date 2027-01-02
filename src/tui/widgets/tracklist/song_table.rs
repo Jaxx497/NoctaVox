@@ -1,24 +1,33 @@
 use crate::{
-    theme::{Bar, animation_time, fade_area, fade_edges, paint_cursor},
+    DurationStyle, get_readable_duration,
+    library::SongInfo,
+    theme::{
+        Bar, DisplayTheme, animation_time, fade_area, fade_edges, fade_into, fade_out, paint_cursor,
+    },
     tui::widgets::{
-        empty_message,
+        empty_message, surface,
         tracklist::{
-            TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, create_standard_table, create_table_block,
-            has_header, numbers_on_edge,
-            row::{RowCtx, build_row},
-            scroll_offset, title_lines,
+            COLUMN_SPACING, TRAD_ROW_HEIGHT, TRAD_ROW_STRIDE, all_playlists, badge,
+            create_standard_table, create_table_block, has_header, header_lines, numbers_on_edge,
+            row::{RowCtx, build_row, superscript},
+            scroll_offset, section_margin, section_starts,
         },
     },
-    ui_state::{LayoutStyle, Mode, Pane, Root, RowKind, UiState},
+    ui::{LayoutStyle, Mode, Pane, Root, RowKind, UiState},
 };
 use ratatui::{
     buffer::Buffer,
     layout::{Margin, Rect},
+    style::Stylize,
     text::Line,
     widgets::{Row, StatefulWidget, TableState, Widget},
 };
+use std::ops::Range;
+use unicode_width::UnicodeWidthStr;
 
 const TRAD_FADE: f32 = 0.6;
+const SECTION_RULE: f32 = 0.35;
+const HEADING_RULE_MIN: usize = 6; // the line and spaces next to a long title
 
 pub struct SongTable;
 impl StatefulWidget for SongTable {
@@ -32,21 +41,22 @@ impl StatefulWidget for SongTable {
         let focus = matches!(state.get_pane(), Pane::TrackList | Pane::Search);
         let theme = state.theme.get_display_theme(focus);
         let songs = state.get_legal_songs();
-        let block = create_table_block(state, theme, area);
-        let rows_area = block.inner(area);
         let searching = *state.get_mode() == Mode::Search;
-        let header = has_header(state).then(|| {
-            let room = Rect {
-                y: area.y + 2,
-                height: 2,
-                ..area.inner(Margin::new(4, 0))
-            };
-            (room, title_lines(state, theme, room.width))
-        });
+        let header_area = Rect {
+            y: area.y + 2,
+            height: area.height.saturating_sub(2),
+            ..area.inner(Margin::new(4, 0))
+        };
+        let header = match has_header(state) {
+            true => header_lines(state, theme, header_area.width, area.height),
+            false => Vec::new(),
+        };
+        let block = create_table_block(state, theme, area, header.len());
+        let rows_area = block.inner(area);
 
         if songs.is_empty() {
             block.render(area, buf);
-            draw_header(header, buf);
+            draw_header(header, header_area, buf);
             let (message, hint) = empty_text(state);
             return empty_message(rows_area, buf, theme, &message, hint);
         }
@@ -55,83 +65,142 @@ impl StatefulWidget for SongTable {
 
         let total = songs.len();
         let tracklist = !matches!(&ctx.mode, Mode::Power);
-        let trad_rows = tracklist && matches!(ctx.layout, LayoutStyle::Traditional);
+        let trad_rows = tracklist && !state.single_line_rows();
         let open = (searching && !trad_rows) as u16;
         let (row_height, bar_height) = match trad_rows {
             true => (TRAD_ROW_STRIDE, TRAD_ROW_HEIGHT),
             false => (1, 1),
         };
 
-        let capacity = rows_area
-            .height
-            .saturating_sub(open)
-            .max(1)
-            .div_ceil(row_height) as usize;
+        let sections = section_starts(state);
+        let margin = |i: usize| match sections.contains(&i) {
+            true => section_margin(state, i),
+            false => 0,
+        };
+        let room = rows_area.height.saturating_sub(open).max(1);
         let sel = state.nav.table_pos.selected().unwrap_or(0);
-        let offset = scroll_offset(total, capacity, sel, state.nav.table_pos.offset());
-        let end = (offset + capacity).min(total);
+        let offset = scroll_offset(
+            total,
+            room,
+            sel,
+            state.nav.table_pos.offset(),
+            row_height - bar_height,
+            |i| margin(i) + row_height,
+        );
+
+        // The line each song on screen starts on, with and without its heading.
+        let mut spots = Vec::new();
+        let mut next = 0;
+        for i in offset..total {
+            if next >= rows_area.height {
+                break;
+            }
+            let lead = match i == offset && !trad_rows {
+                true => margin(i).min(1),
+                false => margin(i),
+            };
+            spots.push((next, next + lead));
+            next += lead + row_height + if i == sel { open } else { 0 };
+        }
+        let end = offset + spots.len();
 
         let rows: Vec<Row> = songs[offset..end]
             .iter()
             .enumerate()
-            .map(|(i, song)| build_row(&ctx, song, i + offset))
+            .zip(&spots)
+            .filter(|(_, (_, top))| *top < rows_area.height)
+            .map(|((i, song), (start, top))| {
+                build_row(&ctx, song, i + offset).top_margin(top - start)
+            })
             .collect();
-
-        let table = create_standard_table(rows, state, theme, block, rows_area.width);
+        let table = create_standard_table(rows, state, theme, block, &ctx.columns);
+        let title_x = ctx.columns.first().map_or(0, |w| w + COLUMN_SPACING);
         state.nav.table_pos.select(Some(sel));
         *state.nav.table_pos.offset_mut() = offset;
         let mut local = TableState::default().with_selected(Some(sel.saturating_sub(offset)));
         StatefulWidget::render(table, area, buf, &mut local);
         // The table scrolls further when the selected row doesn't fully fit.
+        let skipped = spots.get(local.offset()).map_or(0, |(start, _)| *start);
+        spots.drain(..local.offset().min(spots.len()));
+        for (start, top) in &mut spots {
+            (*start, *top) = (*start - skipped, *top - skipped);
+        }
         let offset = offset + local.offset();
 
-        draw_header(header, buf);
+        draw_header(header, header_area, buf);
 
         let on_list = matches!(state.get_pane(), Pane::TrackList);
-        let minimal = state.layout == LayoutStyle::Minimal;
-        let bg = if minimal { theme.bg_global } else { theme.bg };
-        let gap = match (theme.has_borders(), minimal) {
+        let bg = surface(state, theme);
+        let gap = match (theme.has_borders(), &state.layout) {
             (true, _) => 2,
-            (false, true) => 0,
-            (false, false) => 1,
+            (false, LayoutStyle::Minimal) => 0,
+            (false, LayoutStyle::Traditional) => 1,
         };
         let bar = area.inner(Margin::new(gap, 0));
 
-        let ink = (total - offset) * row_height as usize - (row_height - bar_height) as usize;
+        // The space at the end of a heading's badge hangs over, so its time lines up with the rows.
+        let list = Rect {
+            width: rows_area.width + 1,
+            ..rows_area
+        }
+        .intersection(area);
+        let (indent, lift) = match trad_rows {
+            true => (0, 2),
+            false => (title_x, 1),
+        };
+        for (n, &i) in sections.iter().enumerate() {
+            let Some((_, top)) = i.checked_sub(offset).and_then(|i| spots.get(i)) else {
+                continue;
+            };
+            let line = Rect {
+                x: rows_area.x + indent,
+                y: rows_area.y + top.saturating_sub(lift),
+                width: list.width.saturating_sub(indent),
+                height: 1,
+            };
+            let section = i..sections.get(n + 1).copied().unwrap_or(total);
+            section_heading(
+                state,
+                theme,
+                section,
+                rows_area.width.saturating_sub(indent),
+            )
+            .render(line.intersection(list), buf);
+        }
+
         let above = offset > 0;
-        let below = ink + open as usize > rows_area.height as usize;
+        let below = end < total || next - skipped - (row_height - bar_height) > rows_area.height;
         if !trad_rows {
-            fade_edges(buf, rows_area, bg, above, below);
+            fade_edges(buf, list, bg, above, below);
         } else {
             // Tall rows fade a whole song at a time.
-            let last = (end - offset - 1) as u16 * row_height;
-            for (_, y) in [(above, 0), (below, last)]
-                .into_iter()
-                .filter(|(on, _)| *on)
-            {
+            let ends = [(above, spots.first()), (below, spots.last())];
+            for (start, top) in ends.iter().filter(|(on, _)| *on).filter_map(|(_, s)| *s) {
                 let song = Rect {
-                    y: rows_area.y + y,
-                    height: bar_height,
-                    ..rows_area
+                    y: rows_area.y + start,
+                    height: top - start + bar_height,
+                    ..list
                 };
-                fade_area(buf, song.intersection(rows_area), bg, TRAD_FADE);
+                fade_area(buf, song.intersection(list), bg, TRAD_FADE);
             }
         }
 
         let typing = matches!(state.get_pane(), Pane::Search);
         for &i in state.get_multi_select_indices() {
-            if !(offset..end).contains(&i) || (on_list && i == sel) {
-                continue; // off screen, or the cursor's own row
+            let Some((_, top)) = i.checked_sub(offset).and_then(|i| spots.get(i)) else {
+                continue;
+            };
+            if on_list && i == sel {
+                continue; // the cursor's own row
             }
-            let below_open = if i > sel { open } else { 0 };
-            let y = rows_area.y + (i - offset) as u16 * row_height + below_open;
+            let y = rows_area.y + top;
             let height = bar_height.min(rows_area.bottom().saturating_sub(y));
             Bar::SELECTION.paint(buf, Rect { y, height, ..bar }, theme.marked_bg(), bg, None);
         }
 
         if tracklist && (on_list || typing) {
-            let above = sel.saturating_sub(offset) as u16;
-            let top = rows_area.y + above * row_height;
+            let top = spots.get(sel.saturating_sub(offset)).map_or(0, |s| s.1);
+            let top = rows_area.y + top;
             let height = (top + bar_height + open)
                 .min(rows_area.bottom())
                 .saturating_sub(top);
@@ -156,9 +225,87 @@ impl StatefulWidget for SongTable {
     }
 }
 
-fn draw_header(header: Option<(Rect, [Line; 2])>, buf: &mut Buffer) {
-    let Some((room, lines)) = header else { return };
-    for (line, row) in lines.into_iter().zip(room.rows()) {
+fn section_heading(
+    state: &UiState,
+    theme: &DisplayTheme,
+    section: Range<usize>,
+    width: u16,
+) -> Line<'static> {
+    let songs = state.get_legal_songs();
+    let song = &songs[section.start];
+    let single_line = state.single_line_rows();
+    let bg = surface(state, theme);
+    let width = width as usize;
+    let disc = song.disc();
+
+    let mut tag = Line::default();
+    if state.get_selected_album().is_none() && state.layout == LayoutStyle::Traditional {
+        let length = songs[section.clone()]
+            .iter()
+            .map(|s| s.get_duration())
+            .sum();
+        let length = get_readable_duration(length, DurationStyle::Clean);
+        tag = Line::from(vec![" ".into(), badge(&length, theme)]);
+    }
+    let rule_end = (width + 1).saturating_sub(tag.width()).min(width);
+
+    let mut line = if state.get_selected_album().is_some() {
+        if single_line {
+            return Line::from(format!("ᴰⁱˢᶜ {}", superscript(disc, 1)).fg(theme.text_muted));
+        }
+        Line::from(format!("Disc {disc}").fg(theme.text_muted))
+    } else if all_playlists(state) {
+        let mut playlists = state.playlists.values();
+        let mut next = 0;
+        let playlist = playlists.find(|p| {
+            next += p.len();
+            next > section.start
+        });
+        let name = playlist.map_or(String::new(), |p| p.name.clone());
+        let room = rule_end.saturating_sub(HEADING_RULE_MIN);
+        Line::from(fade_out(
+            name.fg(theme.text_muted_lit),
+            room,
+            bg,
+            theme.dark,
+        ))
+    } else {
+        let Some(album) = state.library().albums.get(&song.album_id) else {
+            return Line::default();
+        };
+        let mut details = album
+            .known_year()
+            .map_or(String::new(), |y| format!(" ({y})"));
+        if album.tracklist.iter().any(|s| s.disc() != disc) {
+            details += &format!(" {} Disc {disc}", state.theme.icons().decorator);
+        }
+        let room = rule_end.saturating_sub(details.width() + HEADING_RULE_MIN);
+        let title = album.display_title().to_string().fg(theme.text_muted_lit);
+        let mut line = Line::from(fade_out(title, room, bg, theme.dark));
+        line.push_span(details.fg(theme.text_muted));
+        line
+    };
+
+    // Tall rows have it centered on the line, unless the badge is in the way.
+    // Single-line rows have it on the left.
+    let before = match single_line {
+        true => 0,
+        false => (width.saturating_sub(line.width() + 2) / 2)
+            .min(rule_end.saturating_sub(line.width() + 3)),
+    };
+    let after = rule_end.saturating_sub(line.width() + before + 1 + !single_line as usize);
+    let faint = fade_into(bg, theme.dark, theme.text_muted, SECTION_RULE);
+    if before > 0 {
+        line.spans
+            .insert(0, format!("{} ", "─".repeat(before)).fg(faint));
+    }
+    line.push_span(format!(" {}", "─".repeat(after)).fg(faint));
+    line.extend(tag);
+    line
+}
+
+fn draw_header(lines: Vec<Line>, area: Rect, buf: &mut Buffer) {
+    for (line, row) in lines.into_iter().zip(area.rows()) {
         line.centered().render(row, buf);
     }
 }

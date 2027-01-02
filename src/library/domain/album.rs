@@ -26,6 +26,17 @@ impl Album {
         self.tracklist.to_vec()
     }
 
+    pub fn display_title(&self) -> &str {
+        match self.title.as_str() {
+            "" => "[Unknown Album]",
+            title => title,
+        }
+    }
+
+    pub fn known_year(&self) -> Option<u32> {
+        self.year.filter(|y| *y != 0)
+    }
+
     pub fn get_album_artist(&self) -> &str {
         &self.artist
     }

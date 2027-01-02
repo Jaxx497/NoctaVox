@@ -13,7 +13,7 @@ use crate::{
     library::SongInfo,
     theme::{DisplayTheme, fade_out},
     tui::widgets::popup::{FRAME_X, popup_frame},
-    ui_state::UiState,
+    ui::UiState,
 };
 
 const WIDTH: u16 = 60;

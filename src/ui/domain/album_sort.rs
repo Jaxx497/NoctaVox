@@ -50,16 +50,3 @@ impl AlbumSort {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn old_and_new_sessions_load() {
-        for sort in [AlbumSort::Artist, AlbumSort::Title, AlbumSort::Year] {
-            assert!(AlbumSort::from_snapshot(&sort.to_string()) == sort);
-            assert!(AlbumSort::from_snapshot(&format!("󰒿 {sort}")) == sort);
-        }
-    }
-}

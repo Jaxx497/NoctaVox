@@ -181,7 +181,7 @@ impl Library {
                     album.year = songs[0].year
                 }
 
-                songs.sort_by_key(|s| (s.disc_no.unwrap_or(0), s.track_no.unwrap_or(0)));
+                songs.sort_by_key(|s| (s.disc(), s.track_no.unwrap_or(0)));
                 album.tracklist = songs.into()
             }
         }

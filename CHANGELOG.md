@@ -14,11 +14,13 @@ decoding (less pops, more reliable seeking) and much more!
 
 ### Added:
 - *(auto-resize)* automatically enter minimal mode at small terminal sizes
+- *(borders)* **borders are now toggleable elements via `b`**
 - *(icons)* new icons for condensed breadcrumbs
 - *(media controls)* Now supports jumping to position in song
 - *(playlists)* import M3U and/or CSV with `i` (in app) or `-i` (cli)
 - *(playlists)* export M3U and/or CSV with `e` (in app) or `-e` (cli)
-- *(theme examples)* added many new example themes
+- *(theme examples)* new example themes
+- *(traditional)* compact view with `M`
 
 
 ### Changed:
@@ -57,10 +59,10 @@ styling is cleaner. This affects the traditional view, minimal mode, fullscreen
 mode, and the popups. A number of new themes have been added to the
 `theme_examples` folder.
 
-- *(themes)* **borders are now toggleable elements** (with `b`)
 - *(breadcrumbs)* bc follow the same color pattern across modes
 - *(breadcrumbs)* condense on small window sizes
 - *(cursor)* uniform cursor across the app
+- *(disc display)* cleaned up disc display
 - *(fullscreen)* cleaner design
 - *(minimal)* cleaner design
 - *(minimal)* streamlined alignments & spacing
@@ -70,7 +72,10 @@ mode, and the popups. A number of new themes have been added to the
 - *(popups)* long text in input boxes scrolls instead of wrapping out of sight
 - *(sidebar & tracklist)* fade text near edges
 - *(search)* cleaner search results (traditional & minimal)
+- *(search)* improved styling
 - *(textbox)* new text box styling
+- *(traditional)* added tags with metadata info
+- *(traditional)* break up songs by album on artist all tracks view
 - *(selection)* selection bar is more subtle
 - *(other)* Less jitter on resize
 

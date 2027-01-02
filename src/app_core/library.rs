@@ -1,10 +1,11 @@
 use crate::{Library, app_core::NoctaVox, library::RefreshProgress};
 use anyhow::Result;
-use std::{rc::Rc, sync::Arc, thread};
+use std::{mem::take, rc::Rc, sync::Arc, thread};
 
 impl NoctaVox {
     pub(crate) fn update_library(&mut self) -> Result<()> {
         if self.library_refresh_rec.is_some() {
+            self.rescan = true;
             return Ok(());
         }
 
@@ -38,5 +39,11 @@ impl NoctaVox {
 
         self.ui.library_refresh = None;
         self.library_refresh_rec = None;
+
+        if take(&mut self.rescan)
+            && let Err(e) = self.update_library()
+        {
+            self.ui.set_error(e);
+        }
     }
 }

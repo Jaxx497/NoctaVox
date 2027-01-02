@@ -15,7 +15,7 @@ const KILL_WIDTH_PLAYLIST: u16 = 25;
 use crate::{
     theme::DisplayTheme,
     tui::widgets::tracklist::HEADER_HEIGHT,
-    ui_state::{LayoutStyle, Root, UiState},
+    ui::{LayoutStyle, Root, UiState},
 };
 
 pub fn create_standard_list<'a>(
@@ -56,7 +56,11 @@ fn title_parts(state: &UiState) -> (&'static str, usize, String) {
     let (count, sort) = match root {
         Root::Library => (
             state.albums.len(),
-            format!("{} {}", state.theme.icons().sort, state.nav.get_album_sort()),
+            format!(
+                "{} {}",
+                state.theme.icons().sort,
+                state.nav.get_album_sort()
+            ),
         ),
         Root::Playlist => (state.playlists.len(), String::new()),
     };

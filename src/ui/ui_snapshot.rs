@@ -1,6 +1,6 @@
 use super::{AlbumSort, Mode, Pane, UiState};
 use crate::{
-    ui_state::{LayoutStyle, NodeKey, PlayerSnapshot},
+    ui::{LayoutStyle, NodeKey, PlayerSnapshot},
     visualization::ProgressDisplay,
 };
 use anyhow::Result;
@@ -14,6 +14,7 @@ pub struct UiSnapshot {
 
     pub borders: Option<bool>,
     pub layout: String,
+    pub compact: bool,
     pub theme_name: String,
 
     pub song_selection: Option<usize>,
@@ -35,6 +36,7 @@ impl UiSnapshot {
             ("ui_album_sort", self.album_sort.clone()),
             ("ui_theme", self.theme_name.clone()),
             ("ui_layout", self.layout.clone()),
+            ("ui_compact", self.compact.to_string()),
             ("ui_smooth", format!("{:.1}", self.smoothing_factor)),
             ("ui_sidebar_percent", self.sidebar_percentage.to_string()),
             ("ui_progress_display", self.progress_display.clone()),
@@ -66,6 +68,7 @@ impl UiSnapshot {
                 "ui_theme" => snapshot.theme_name = value,
                 "ui_borders" => snapshot.borders = value.parse().ok(),
                 "ui_layout" => snapshot.layout = value,
+                "ui_compact" => snapshot.compact = value == "true",
                 "ui_album_sort" => snapshot.album_sort = value,
                 "ui_sidebar_key" => snapshot.sidebar_key = value,
                 "ui_sidebar_offset" => {
@@ -102,6 +105,7 @@ impl UiState {
 
             theme_name: self.theme.active.name.to_owned(),
             layout: self.picked_layout.to_string(),
+            compact: self.compact,
             borders: Some(self.theme.borders),
 
             song_selection: self.nav.table_pos.selected(),
@@ -154,6 +158,7 @@ impl UiState {
 
         let ui_snapshot = UiSnapshot::from_values(ui_pairs);
         self.picked_layout = LayoutStyle::from_snapshot(&ui_snapshot.layout);
+        self.compact = ui_snapshot.compact;
         self.theme.borders = ui_snapshot.borders.unwrap_or(false);
 
         let saved = self.theme.find_theme_by_name(&ui_snapshot.theme_name);

@@ -4,7 +4,7 @@ use crate::{
         empty_message,
         popup::{popup_confirm, popup_frame, popup_input, popup_list, popup_rows, text_field},
     },
-    ui_state::{PlaylistAction, PopupType, UiState},
+    ui::{PlaylistAction, PopupType, UiState},
 };
 use ratatui::{
     buffer::Buffer,

@@ -1,4 +1,4 @@
-use crate::ui_state::{LayoutStyle, Pane, UiState};
+use crate::ui::{LayoutStyle, Pane, UiState};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,

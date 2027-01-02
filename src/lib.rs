@@ -14,7 +14,7 @@ use std::{
     sync::{Arc, LazyLock, OnceLock},
     time::{Duration, UNIX_EPOCH},
 };
-use ui_state::UiState;
+use ui::UiState;
 use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::{decompose_canonical, is_combining_mark};
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
@@ -32,7 +32,7 @@ pub mod player;
 pub mod theme;
 pub mod transfer;
 pub mod tui;
-pub mod ui_state;
+pub mod ui;
 pub mod visualization;
 
 pub use cli::parse_args;
@@ -109,6 +109,10 @@ pub enum DurationStyle {
     CleanMillis,
     Compact,
     CompactMillis,
+}
+
+pub(crate) fn count_of(n: usize, name: &str) -> String {
+    format!("{n} {name}{}", if n == 1 { "" } else { "s" })
 }
 
 pub fn get_readable_duration(duration: Duration, style: DurationStyle) -> String {

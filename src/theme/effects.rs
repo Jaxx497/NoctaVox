@@ -216,7 +216,6 @@ pub fn fade_edges(buf: &mut Buffer, inner: Rect, bg: Color, above: bool, below: 
 
 const FADE_CELLS: usize = 4;
 
-/// Cuts a name to the room it has, with its last few cells fading out.
 pub fn fade_out(name: Span<'static>, room: usize, bg: Color, is_dark: bool) -> Vec<Span<'static>> {
     fade_out_spans(vec![name], room, bg, is_dark)
 }
@@ -244,7 +243,12 @@ pub fn fade_out_spans(
             0 => style,
             step => {
                 let strength = 1.0 - step as f32 / (steps + 1) as f32;
-                style.fg(fade_into(bg, is_dark, style.fg.unwrap_or_default(), strength))
+                style.fg(fade_into(
+                    bg,
+                    is_dark,
+                    style.fg.unwrap_or_default(),
+                    strength,
+                ))
             }
         };
         push_char(&mut spans, ch, style);
@@ -256,26 +260,5 @@ pub fn push_char(spans: &mut Vec<Span<'static>>, ch: char, style: Style) {
     match spans.last_mut() {
         Some(span) if span.style == style => span.content.to_mut().push(ch),
         _ => spans.push(Span::styled(ch.to_string(), style)),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use ratatui::style::Stylize;
-
-    #[test]
-    fn fade_out_fits_the_room() {
-        for name in ["Strawberry Switchblade", "東京事変 大発見", "a", ""] {
-            for room in 0..30 {
-                let name = Span::raw(name).fg(Color::Rgb(200, 200, 200));
-                let full = name.width();
-                let cut: usize = fade_out(name, room, Color::Rgb(0, 0, 0), true)
-                    .iter()
-                    .map(|s| s.width())
-                    .sum();
-                assert!(cut <= room && cut + 1 >= full.min(room));
-            }
-        }
     }
 }

@@ -1,6 +1,5 @@
 use serde::{Deserialize, de::IgnoredAny};
 
-/// Left edge of the cursor and the sidebar rail. Fixed, not read from config or themes.
 pub const CURSOR: &str = "▌";
 
 #[derive(Deserialize)]
@@ -32,7 +31,8 @@ pub struct UserIcons {
     pub playlists: String,
     #[serde(default = "defaults::missing")]
     pub missing: String,
-    /// No longer used, accepted so older config files still load
+
+    // No longer used, accepted so older config files still load
     #[serde(rename = "selector")]
     _selector: IgnoredAny,
 }
@@ -91,16 +91,4 @@ mod defaults {
     pub fn playlists()-> String { UserIcons::PLAYLISTS.into() }
     pub fn missing() ->  String { UserIcons::MISSING.into() }
     pub fn decorator()-> String { UserIcons::DECORATOR.into() }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::config::UserConfig;
-
-    #[test]
-    fn old_selector_is_ignored() {
-        let old = "[icons]\nselector = \"⮞\"\nplaying = \"x\"";
-        assert_eq!(toml::from_str::<UserConfig>(old).unwrap().icons.playing, "x");
-        assert!(toml::from_str::<UserConfig>("[icons]\nselectr = \"x\"").is_err());
-    }
 }

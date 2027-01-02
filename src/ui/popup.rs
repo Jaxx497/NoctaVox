@@ -3,7 +3,7 @@ use ratatui_textarea::{TextArea, WrapMode};
 
 use crate::{
     get_random_playlist_idea,
-    ui_state::{Pane, SettingsMode, UiState, new_textarea, playlist::PlaylistAction},
+    ui::{Pane, SettingsMode, UiState, new_textarea, playlist::PlaylistAction},
 };
 
 #[derive(PartialEq, Clone)]

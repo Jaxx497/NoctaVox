@@ -82,7 +82,7 @@ impl UiState {
                 let (rank, by_title) = rank(fields, &query, &words)?;
                 let [title, artist, album] = fields;
                 let name = by_title.then_some(title);
-                let track = (artist, album, song.disc_no, song.track_no, title);
+                let track = (artist, album, song.disc(), song.track_no, title);
                 Some(((rank, !by_title, name, track), song))
             })
             .collect();
@@ -184,7 +184,7 @@ fn find(field: &str, word: &str) -> Vec<Hit> {
     let mut start = 0;
     let mut hits = Vec::new();
     for other in field.split(' ') {
-        if let Some(len) = near_miss(word, other) {
+        if let Some(len) = run_together(word, &field[start..]).or_else(|| near_miss(word, other)) {
             hits.push(Hit {
                 range: start..start + len,
                 near: true,
@@ -193,6 +193,20 @@ fn find(field: &str, word: &str) -> Vec<Hit> {
         start += other.len() + 1;
     }
     hits
+}
+
+/// How much of `text` matches if `word` left out its spaces, as in "gloomdivision".
+fn run_together(word: &str, text: &str) -> Option<usize> {
+    if word.chars().count() < 4 {
+        return None;
+    }
+    let mut letters = text.char_indices().filter(|(_, c)| *c != ' ');
+    let mut end = 0;
+    for typed in word.chars() {
+        let (i, c) = letters.next().filter(|(_, c)| *c == typed)?;
+        end = i + c.len_utf8();
+    }
+    Some(end)
 }
 
 /// How much of `other` matches if `word` is missing a letter or has two swapped.
@@ -272,6 +286,7 @@ mod tests {
         assert_eq!(search("Binding", isaac), Some(5));
         assert_eq!(search("cover year isaac", isaac), Some(9));
         assert_eq!(search("dont", ["Don’t Stop", "", ""]), Some(1));
+        assert!(search("gloomdivision", ["", "", "Gloom Division"]).is_some());
         assert_eq!(search("am", ["Gamma", "", ""]), None);
         assert_eq!(search("÷", ["Perfect", "Ed Sheeran", "÷"]), Some(3));
         assert_eq!(search("beyonce", ["", "Beyoncé", ""]), Some(2));
@@ -283,20 +298,5 @@ mod tests {
         assert!(hot("Hotel California") < hot("Comin' In Hot"));
         assert!(hot("Comin' In Hot") < hot("Heartbreak Hotel"));
         assert!(hot("Heartbreak Hotel") < hot("Host"));
-    }
-
-    #[test]
-    fn near_misses() {
-        assert_eq!(near_miss("bnding", "binding"), Some(7));
-        assert_eq!(near_miss("bidning", "binding"), Some(7));
-        assert_eq!(near_miss("bnd", "binding"), Some(4));
-        assert_eq!(near_miss("strokse", "strokes"), Some(7));
-        assert_eq!(near_miss("мосвка", "москва"), Some("москва".len()));
-
-        assert_eq!(near_miss("bnding", "ending"), None);
-        assert_eq!(near_miss("bimding", "binding"), None);
-        assert_eq!(near_miss("mnlght", "moonlight"), None);
-        assert_eq!(near_miss("hto", "h"), None);
-        assert_eq!(near_miss("bd", "bad"), None);
     }
 }

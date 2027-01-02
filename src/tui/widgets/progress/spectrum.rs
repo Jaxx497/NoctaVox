@@ -1,4 +1,4 @@
-use crate::{theme::fade_into, ui_state::UiState};
+use crate::{theme::fade_into, ui::UiState};
 use ratatui::{
     style::{Color, Stylize},
     widgets::{

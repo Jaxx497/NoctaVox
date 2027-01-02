@@ -20,6 +20,7 @@ pub struct SimpleSong {
     pub(crate) disc_no: Option<u32>,
     pub(crate) duration: AtomicU64,
     pub(crate) filetype: FileType,
+    pub(crate) sample_rate: Option<u32>,
     pub(crate) search_text: OnceLock<[String; 3]>,
 }
 
@@ -68,6 +69,12 @@ impl super::SongDatabase for SimpleSong {
 }
 
 /// Generic getter methods
+impl SimpleSong {
+    pub fn disc(&self) -> u32 {
+        self.disc_no.unwrap_or(1).max(1)
+    }
+}
+
 impl SongInfo for SimpleSong {
     fn get_id(&self) -> u64 {
         self.id

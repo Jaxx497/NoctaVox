@@ -1,7 +1,7 @@
 use crate::{
     theme::DisplayTheme,
     tui::widgets::popup::{FRAME_X, popup_frame},
-    ui_state::UiState,
+    ui::UiState,
 };
 use ratatui::{
     buffer::Buffer,

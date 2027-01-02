@@ -7,7 +7,7 @@ use crate::{
     key_handler::SelectionType,
     library::{SimpleSong, SongDatabase, SongInfo},
     playback::ValidatedSong,
-    ui_state::Mode,
+    ui::Mode,
 };
 
 impl NoctaVox {

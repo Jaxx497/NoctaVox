@@ -153,22 +153,22 @@ replay_gain = "off"     # STRING | enables reading of ReplayGain tags, specifies
 broadcast = false       # BOOLEAN | enable broadcast features for custom scrobbling/Discord RP addons
                         # default: false
 
-[icons]                 # Override the default glyphs used throughout the UI.
-                        # Every field is optional; themes may override these
-                        # per-theme via their own [icons] section.
-playing = "♫"           # Now-playing marker
-paused = "󰏤"            # Paused marker
-queued = ""            # Queued-track marker
-repeat = ""            # Repeat indicator
-upcoming = "next"       # Label for the next song, text or an icon
-selected = "󱕣"          # Multi-select marker
-decorator = "✧"         # Decorative glyph
-expanded = "▾"          # Sidebar header, expanded
-collapsed = "▸"         # Sidebar header, collapsed
-sort = "󰒿"              # Album sort marker
-albums = "󰀥"            # Stands in for "Library › Albums" when space is tight
-playlists = "󰲸"         # Stands in for "Library › Playlists" when space is tight
-missing = "󰀦"           # Marks songs whose folder can't be reached
+[icons]                   # Override the default glyphs used throughout the UI.
+                          # Every field is optional; themes may override these
+                          # per-theme via their own [icons] section.
+playing = "\u266B"        # Now-playing marker (♫)
+paused = "\U000F03E4"     # Paused marker
+queued = "\uF2C4"         # Queued-track marker
+repeat = "\uF0B6"         # Repeat indicator
+upcoming = "next"         # Label for the next song, text or an icon
+selected = "\U000F1563"   # Multi-select marker
+decorator = "\u2727"      # Decorative glyph (✧)
+expanded = "\u25BE"       # Sidebar header, expanded (▾)
+collapsed = "\u25B8"      # Sidebar header, collapsed (▸)
+sort = "\U000F04BF"       # Album sort marker
+albums = "\U000F0025"     # Stands in for "Library › Albums" when space is tight
+playlists = "\U000F0CB8"  # Stands in for "Library › Playlists" when space is tight
+missing = "\U000F0026"    # Marks songs whose folder can't be reached
 ```
 
 Icons resolve in three tiers: a theme's `[icons]` section wins, then your
@@ -177,7 +177,8 @@ through to the next tier.
 
 > [!TIP]
 > Some default icons are Nerd Font glyphs. If they render as tofu boxes, either
-> switch your terminal to a patched font or use plain ones instead:
+> switch your terminal to a patched font or use plain ones instead. (Full words
+> and multi-character icons are legal)
 > ```toml
 > [icons]
 > paused = "‖"

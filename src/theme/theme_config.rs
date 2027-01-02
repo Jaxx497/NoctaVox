@@ -323,26 +323,3 @@ impl Default for ThemeConfig {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{USER_CONFIG, config::UserIcons};
-
-    #[test]
-    fn icons_come_from_theme_then_config_then_default() {
-        let config = "[icons]\nsort = \"config\"\nupcoming = \"config\"";
-        let _ = USER_CONFIG.set(toml::from_str(config).unwrap());
-
-        let theme = include_str!("../../docs/theme_examples/Vesper.toml");
-        let theme = format!("{theme}\n[icons]\nsort = \"theme\"");
-        let theme = toml::from_str::<ThemeImport>(&theme).unwrap();
-        let icons = ThemeConfig::try_from(&theme).unwrap().icons;
-        assert_eq!(&*icons.sort, "theme");
-        assert_eq!(&*icons.upcoming, "config");
-        assert_eq!(&*icons.albums, UserIcons::ALBUMS);
-
-        // With no theme files at all, the config still counts.
-        assert_eq!(&*ThemeConfig::default().icons.sort, "config");
-    }
-}

@@ -1,4 +1,4 @@
-use crate::{theme::DisplayTheme, ui_state::UiState};
+use crate::{theme::DisplayTheme, ui::UiState};
 use ratatui::{
     style::Stylize,
     widgets::{

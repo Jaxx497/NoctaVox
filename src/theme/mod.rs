@@ -1,9 +1,9 @@
 mod color_utils;
 mod display_theme;
+mod effects;
 mod gradients;
 mod import;
 mod parsed;
-mod shimmer;
 mod theme_config;
 mod theme_manager;
 mod theme_utils;
@@ -11,10 +11,13 @@ mod theme_utils;
 pub(crate) use color_utils::interpolate_color;
 pub use color_utils::{SHARP_FACTOR, fade_color, fade_into};
 pub use display_theme::DisplayTheme;
+pub use effects::{
+    Bar, Sweep, animation_time, fade_area, fade_edges, fade_out, fade_out_spans, paint_cursor,
+    paint_rail, push_char, shimmer_line,
+};
 pub use gradients::{InactiveGradient, ProgressGradient};
 pub use import::{ProgressGradientRaw, ThemeImport};
 pub use parsed::*;
-pub use shimmer::{Bar, Sweep, animation_time, fade_area, fade_edges, fade_out, fade_out_spans, paint_cursor, paint_rail, push_char, shimmer_line};
 pub use theme_config::{ThemeConfig, ThemeIcons};
 pub use theme_manager::ThemeManager;
 

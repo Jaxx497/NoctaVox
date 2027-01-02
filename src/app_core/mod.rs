@@ -1,6 +1,4 @@
-use crate::{
-    Library, media_controls::MediaControlsHandle, player::PlayerHandle, ui_state::UiState,
-};
+use crate::{Library, media_controls::MediaControlsHandle, player::PlayerHandle, ui::UiState};
 use anyhow::Result;
 use crossbeam_channel::Receiver;
 
@@ -20,4 +18,5 @@ pub struct NoctaVox {
     media_controls: Option<MediaControlsHandle>,
     tick_sync: u32,
     restored_song_id: Option<u64>,
+    rescan: bool,
 }

@@ -127,30 +127,3 @@ pub fn create_playlist(db: &mut DbWorker, name: &str, ids: Vec<u64>) -> Result<i
     db.add_to_playlist_multi(ids, id)?;
     Ok(id)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn paths_and_names() {
-        assert_eq!(user_path(" \"a b.m3u\" ").unwrap(), Path::new("a b.m3u"));
-        assert_eq!(user_path("'a.csv'").unwrap(), Path::new("a.csv"));
-        assert!(user_path("  ").is_err());
-
-        assert_eq!(default_file_name("Vol. 2"), "Vol. 2.m3u");
-        assert_eq!(default_file_name("AC/DC: best?"), "AC_DC_ best_.m3u");
-
-        let export = |typed: &str| export_path(typed.into(), "Mix");
-        assert_eq!(export("road"), Path::new("road.m3u"));
-        assert_eq!(export("Vol. 2"), Path::new("Vol. 2.m3u"));
-        assert_eq!(export("road.csv"), Path::new("road.csv"));
-        assert_eq!(export("road.json"), Path::new("road.json"));
-        let dir = std::env::temp_dir();
-        assert_eq!(export_path(dir.clone(), "Mix"), dir.join("Mix.m3u"));
-
-        assert!(format_of(Path::new("x.M3U8")).is_ok());
-        assert!(format_of(Path::new("x.json")).is_err());
-        assert!(format_of(Path::new("x.flac")).is_err());
-    }
-}

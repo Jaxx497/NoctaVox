@@ -37,7 +37,7 @@ use crate::{
     key_handler::KeyBuffer,
     library::{Album, Playlist, RefreshProgress, SimpleSong},
     theme::ThemeManager,
-    ui_state::{popup::PopupState, search_state::SearchState, stats::VoxStats},
+    ui::{popup::PopupState, search_state::SearchState, stats::VoxStats},
     visualization::Visualizer,
 };
 
@@ -80,6 +80,7 @@ pub struct UiState {
     pub(crate) layout: LayoutStyle,
     picked_layout: LayoutStyle,
     small_window: bool,
+    compact: bool,
     pub(crate) stats: VoxStats,
     pub(crate) viz: Visualizer,
 

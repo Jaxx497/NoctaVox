@@ -1,11 +1,14 @@
 use crate::{
     library::Album,
     theme::{DisplayTheme, fade_color, fade_edges, fade_out, paint_cursor, paint_rail},
-    tui::widgets::sidebar::{
-        KILL_WIDTH_ALBUM, KILL_WIDTH_PLAYLIST, create_sidebar_block, create_standard_list,
-        get_padding, render_header,
+    tui::widgets::{
+        sidebar::{
+            KILL_WIDTH_ALBUM, KILL_WIDTH_PLAYLIST, create_sidebar_block, create_standard_list,
+            get_padding, render_header,
+        },
+        surface,
     },
-    ui_state::{AlbumSort, LayoutStyle, Pane, RowKind, SidebarRow, UiState},
+    ui::{AlbumSort, LayoutStyle, Pane, RowKind, SidebarRow, UiState},
 };
 use ratatui::{
     layout::{Margin, Rect},
@@ -169,7 +172,7 @@ fn render_row(
                 .fg(theme.text_secondary)
                 .add_modifier(title_mod);
             if inside {
-                name = name.underlined();
+                name = name.bold();
             }
 
             let mut line = Line::from(Span::from(prefix).fg(muted));
@@ -263,13 +266,6 @@ fn row_prefix(indent: u8, glyph: &str) -> String {
     format!("{}{glyph} ", " ".repeat(indent as usize))
 }
 
-fn surface(state: &UiState, theme: &DisplayTheme) -> Color {
-    match state.layout {
-        LayoutStyle::Traditional => theme.bg,
-        LayoutStyle::Minimal => theme.bg_global,
-    }
-}
-
 fn album_line(
     album: &Album,
     prefix: String,
@@ -284,13 +280,13 @@ fn album_line(
 
     // Grouped by artist, the year sits on the right. Flat lists put it in front.
     let leads = state.nav.get_album_sort() != AlbumSort::Artist;
-    let year = match (album.year.filter(|y| *y != 0), leads) {
+    let year = match (album.known_year(), leads) {
         (None, true) => "????".to_string(),
         (_, false) if area.width < KILL_WIDTH_ALBUM => String::new(),
         (year, _) => year.map_or(String::new(), |y| format!("{y:>4}")),
     };
     let title = match album.title.is_empty() {
-        true => album.get_album_artist().to_string() + " [Unknown Album]",
+        true => format!("{} {}", album.artist, album.display_title()),
         false => album.title.to_string(),
     };
 

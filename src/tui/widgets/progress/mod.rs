@@ -8,7 +8,7 @@ pub use progress_bar::ProgressBar;
 pub use spectrum::SpectrumAnalyzer;
 pub use waveform::Waveform;
 
-use crate::{ui_state::UiState, visualization::ProgressDisplay};
+use crate::{ui::UiState, visualization::ProgressDisplay};
 use ratatui::widgets::StatefulWidget;
 
 const DEFAULT_AMP: f32 = 1.0;

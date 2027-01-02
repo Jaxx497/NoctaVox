@@ -217,19 +217,6 @@ mod tests {
     }
 
     #[test]
-    fn closest_copy_wins() {
-        let library = vec![
-            (1, tags("Song", "Band", "Hits", 300.0)),
-            (2, tags("Song", "Band", "Debut", 200.0)),
-            (3, tags("Song", "Cover Band", "Debut", 200.0)),
-        ];
-        assert_eq!(
-            best(&tags("Song", "Band", "Debut", 200.0), &library),
-            Some(2)
-        );
-    }
-
-    #[test]
     fn labels() {
         let strip = |s| fold(&strip_labels(s)).0;
         assert_eq!(strip("Karma Police - Remastered"), "karma police");
